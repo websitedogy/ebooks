@@ -1,0 +1,202 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Book;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BookApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_latest_books_returns_the_four_newest_books_in_publication_order(): void
+    {
+        $books = [
+            ['title' => 'Newest Book', 'slug' => 'newest-book', 'published_year' => 2025, 'content_type' => 'Book'],
+            ['title' => 'Earlier Book', 'slug' => 'earlier-book', 'published_year' => 2023, 'content_type' => 'Book'],
+            ['title' => 'Alpha 2024', 'slug' => 'alpha-2024', 'published_year' => 2024, 'content_type' => 'Book'],
+            ['title' => 'Zulu 2024', 'slug' => 'zulu-2024', 'published_year' => 2024, 'content_type' => 'Book'],
+            ['title' => 'Oldest Book', 'slug' => 'oldest-book', 'published_year' => 2021, 'content_type' => 'Book'],
+            ['title' => 'New Journal', 'slug' => 'new-journal', 'published_year' => 2026, 'content_type' => 'Journal'],
+        ];
+
+        foreach ($books as $book) {
+            Book::create(array_merge([
+                'author' => 'A. Researcher',
+                'category' => 'History',
+                'description' => 'An academic publication.',
+                'cover_color' => 'slate',
+            ], $book));
+        }
+
+        $this->getJson('/api/books/latest')
+            ->assertOk()
+            ->assertJsonCount(4, 'data')
+            ->assertJsonPath('data.0.slug', 'newest-book')
+            ->assertJsonPath('data.1.slug', 'alpha-2024')
+            ->assertJsonPath('data.2.slug', 'zulu-2024')
+            ->assertJsonPath('data.3.slug', 'earlier-book');
+    }
+
+    public function test_search_can_filter_by_term_and_content_type(): void
+    {
+        Book::create([
+            'title' => 'Language, Place, and Belonging',
+            'slug' => 'language-place-belonging',
+            'author' => 'Asha Menon',
+            'published_year' => 2024,
+            'category' => 'Literature',
+            'content_type' => 'Journal',
+            'description' => 'Essays on language and belonging.',
+            'cover_color' => 'plum',
+        ]);
+        Book::create([
+            'title' => 'Language in the Classroom',
+            'slug' => 'language-in-the-classroom',
+            'author' => 'Robin Lee',
+            'published_year' => 2022,
+            'category' => 'Social Sciences',
+            'content_type' => 'Book',
+            'description' => 'A study of language and learning.',
+            'cover_color' => 'blue',
+        ]);
+
+        $this->getJson('/api/books?q=language&type=Journal')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'language-place-belonging');
+    }
+
+    public function test_catalog_can_filter_by_publication_year(): void
+    {
+        Book::create([
+            'title' => 'Older Research',
+            'slug' => 'older-research',
+            'author' => 'A. Researcher',
+            'published_year' => 2022,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => 'An older research book.',
+        ]);
+        Book::create([
+            'title' => 'Recent Research',
+            'slug' => 'recent-research',
+            'author' => 'B. Researcher',
+            'published_year' => 2024,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => 'A recent research book.',
+        ]);
+
+        $this->getJson('/api/books?type=Book&year=2024')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'recent-research');
+    }
+
+    public function test_category_results_are_paginated_and_keep_card_metadata(): void
+    {
+        for ($index = 1; $index <= 25; $index++) {
+            Book::create([
+                'title' => sprintf('History Research %02d', $index),
+                'slug' => sprintf('history-research-%02d', $index),
+                'author' => 'A. Researcher',
+                'published_year' => 2024,
+                'category' => 'History',
+                'content_type' => 'Book',
+                'description' => 'An academic book.',
+                'cover_color' => 'navy',
+                'isbn' => '978-1-23456-789-0',
+                'doi' => '10.67511/history-research-'.$index,
+            ]);
+        }
+
+        $this->getJson('/api/categories/history?page=2')
+            ->assertOk()
+            ->assertJsonCount(12, 'data.books')
+            ->assertJsonPath('data.pagination.total', 25)
+            ->assertJsonPath('data.pagination.current_page', 2)
+            ->assertJsonPath('data.pagination.last_page', 3)
+            ->assertJsonPath('data.books.0.slug', 'history-research-13')
+            ->assertJsonPath('data.books.0.author_profiles.0.name', 'A. Researcher')
+            ->assertJsonPath('data.books.0.description', 'An academic book.')
+            ->assertJsonPath('data.books.0.isbn', '978-1-23456-789-0')
+            ->assertJsonPath('data.books.0.book_files', []);
+    }
+
+    public function test_catalog_returns_all_matching_books(): void
+    {
+        for ($index = 1; $index <= 101; $index++) {
+            Book::create([
+                'title' => "Research Book {$index}",
+                'slug' => "research-book-{$index}",
+                'author' => 'A. Researcher',
+                'published_year' => 2024,
+                'category' => 'History',
+                'content_type' => 'Book',
+                'description' => 'An academic book.',
+            ]);
+        }
+
+        $this->getJson('/api/books?type=Book')
+            ->assertOk()
+            ->assertJsonCount(101, 'data');
+    }
+
+    public function test_book_details_are_available_by_slug(): void
+    {
+        Book::create([
+            'title' => 'The Shape of Shared Memory',
+            'slug' => 'shape-of-shared-memory',
+            'author' => 'Mara Ellison',
+            'published_year' => 2024,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => 'A study of community memory.',
+            'cover_color' => 'terracotta',
+            'isbn' => '978-1-23456-789-0',
+            'doi' => '10.67511/shared-memory',
+            'cover_image' => '/downloads/shared-memory.jpg',
+            'pdf_url' => '/downloads/shared-memory.pdf',
+            'table_of_contents' => "Introduction\nChapter One",
+        ]);
+
+        $this->getJson('/api/books/shape-of-shared-memory')
+            ->assertOk()
+            ->assertJsonPath('data.title', 'The Shape of Shared Memory')
+            ->assertJsonPath('data.isbn', '978-1-23456-789-0')
+            ->assertJsonPath('data.doi', '10.67511/shared-memory')
+            ->assertJsonPath('data.pdf_url', '/downloads/shared-memory.pdf')
+            ->assertJsonPath('data.table_of_contents', "Introduction\nChapter One");
+    }
+
+    public function test_book_page_includes_google_scholar_citation_metadata(): void
+    {
+        Book::create([
+            'title' => 'The Shape of Shared Memory',
+            'slug' => 'shape-of-shared-memory',
+            'author' => 'Mara Ellison',
+            'published_year' => 2024,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => 'A study of community memory.',
+            'isbn' => '978-1-23456-789-0',
+            'doi' => '10.67511/shared-memory',
+            'pdf_url' => '/downloads/shared-memory.pdf',
+        ]);
+
+        $this->get('/books/shape-of-shared-memory')
+            ->assertOk()
+            ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_author" content="Mara Ellison" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publication_date" content="2024" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_isbn" content="978-1-23456-789-0" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_doi" content="10.67511/shared-memory" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_pdf_url" content="'.$this->app['url']->to('/downloads/shared-memory.pdf').'" data-rasa-citation>', false);
+
+        $this->get('/books/shape-of-shared-memory/read')
+            ->assertOk()
+            ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory" data-rasa-citation>', false);
+    }
+}

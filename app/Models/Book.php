@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
+
+class Book extends Model
+{
+    protected $fillable = [
+        'title',
+        'slug',
+        'author',
+        'published_year',
+        'category',
+        'content_type',
+        'book_type',
+        'description',
+        'cover_color',
+        'subtitle',
+        'publication_date',
+        'edition_number',
+        'volume_number',
+        'issue_number',
+        'series_name',
+        'series_issn',
+        'isbn',
+        'ebook_isbn',
+        'print_isbn',
+        'publication_language',
+        'doi',
+        'cover_image',
+        'cover_alt_text',
+        'pdf_url',
+        'publisher_name',
+        'imprint_name',
+        'publisher_website',
+        'ebook_portal',
+        'country',
+        'doi_prefix',
+        'license',
+        'table_of_contents',
+        'seo_title',
+        'meta_description',
+        'focus_keyword',
+        'canonical_url',
+        'og_image',
+        'meta_robots',
+        'is_featured',
+        'publication_status',
+        'source_document_path',
+        'published_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'published_year' => 'integer',
+            'is_featured' => 'boolean',
+            'published_at' => 'datetime',
+            'publication_date' => 'date',
+            'edition_number' => 'integer',
+            'volume_number' => 'integer',
+            'issue_number' => 'integer',
+        ];
+    }
+
+    public function nodes(): HasMany
+    {
+        return $this->hasMany(BookNode::class)->orderBy('sort_order');
+    }
+
+    public function nodeRevisions(): HasMany
+    {
+        return $this->hasMany(BookNodeRevision::class);
+    }
+
+    public function processingRuns(): HasMany
+    {
+        return $this->hasMany(BookProcessingRun::class);
+    }
+
+    public function latestProcessingRun(): HasOne
+    {
+        return $this->hasOne(BookProcessingRun::class)->latestOfMany();
+    }
+
+    public function media(): HasMany
+    {
+        return $this->hasMany(BookMedia::class);
+    }
+
+    public function contributors(): HasMany
+    {
+        return $this->hasMany(BookContributor::class)
+            ->whereNull('book_node_id')
+            ->orderBy('contributor_order');
+    }
+
+    public function authors(): HasMany
+    {
+        return $this->contributors()->where('role', 'author');
+    }
+
+    public function editors(): HasMany
+    {
+        return $this->contributors()->where('role', 'editor');
+    }
+
+    public function materials(): HasMany
+    {
+        return $this->hasMany(BookMaterial::class)->orderBy('sort_order');
+    }
+
+    public function contributorNames(): array
+    {
+        $role = $this->book_type === 'edited' ? 'editor' : 'author';
+        $names = $this->contributors()->where('role', $role)->pluck('full_name')->all();
+
+        return $names !== [] ? $names : array_values(array_filter(array_map(
+            'trim',
+            preg_split('/[\r\n;]+/', (string) $this->author, -1, PREG_SPLIT_NO_EMPTY) ?: [],
+        )));
+    }
+
+    public function publishingMetadata(PublisherSetting $settings): array
+    {
+        return [
+            'publisher_name' => $this->publisher_name ?: $settings->publisher_name,
+            'imprint_name' => $this->imprint_name ?: $settings->imprint_name,
+            'publisher_website' => $this->publisher_website ?: $settings->publisher_website,
+            'ebook_portal' => $this->ebook_portal ?: $settings->ebook_portal,
+            'country' => $this->country ?: $settings->country,
+            'doi_prefix' => $this->doi_prefix ?: $settings->doi_prefix,
+            'license' => $this->license ?: $settings->default_license,
+            'citation_styles' => $settings->citation_styles,
+            'export_formats' => $settings->export_formats,
+            'pdf_download_url' => route('books.download', ['slug' => $this->slug, 'format' => 'pdf'], false),
+            'epub_download_url' => route('books.download', ['slug' => $this->slug, 'format' => 'epub'], false),
+        ];
+    }
+
+    /**
+     * Build hierarchical numbering (e.g. "1", "1.1", "1.1.1", "1.1.1.1", "1.1.1.1.1") for every node in this book.
+     *
+     * @param Collection<int, BookNode>|null $preloadedNodes
+     * @return array<int, string>
+     */
+    public function nodeIndexMap(?Collection $preloadedNodes = null): array
+    {
+        $allNodes = $preloadedNodes ?? $this->nodes()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'parent_id', 'depth', 'sort_order']);
+
+        $byParent = $allNodes->groupBy(fn (BookNode $node): int => (int) ($node->parent_id ?? 0));
+        $map = [];
+
+        $walk = function (int $parentId, string $prefix, int $depth = 1) use (&$walk, $byParent, &$map): void {
+            $children = $byParent->get($parentId, collect())->values();
+            foreach ($children as $index => $node) {
+                $segment = (string) ($index + 1);
+                $number = $depth <= 2 ? $segment : $prefix.'.'.$segment;
+                $map[$node->id] = $number;
+                $walk($node->id, $number, $depth + 1);
+            }
+        };
+
+        $walk(0, '', 1);
+
+        return $map;
+    }
+}

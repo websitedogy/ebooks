@@ -1,0 +1,513 @@
+.go-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #1b0409;
+    perspective: 1600px;
+    perspective-origin: 50% 45%;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+.go-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 50% 24%, rgba(255, 249, 232, 0.96) 0%, rgba(249, 241, 222, 0.96) 36%, rgba(238, 224, 193, 0.98) 74%, #e2cea5 100%);
+}
+
+.go-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 68% 58% at 50% 18%, rgba(226, 187, 102, 0.32), transparent 70%),
+        radial-gradient(ellipse 95% 85% at 50% 50%, transparent 56%, rgba(82, 16, 28, 0.16) 100%);
+}
+
+.go-spotlight {
+    position: absolute;
+    top: -18%;
+    left: 50%;
+    width: min(92vw, 960px);
+    height: 125%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: conic-gradient(
+        from 168deg at 50% 0%,
+        transparent 0deg,
+        rgba(246, 221, 158, 0.24) 11deg,
+        rgba(255, 249, 228, 0.34) 18deg,
+        rgba(246, 221, 158, 0.2) 25deg,
+        transparent 36deg
+    );
+    filter: blur(18px);
+}
+
+.go-proscenium-frame {
+    position: absolute;
+    inset: clamp(14px, 2.4vw, 30px);
+    pointer-events: none;
+    border: 1px solid rgba(176, 134, 52, 0.34);
+    border-radius: 6px;
+}
+
+.go-proscenium-frame::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(176, 134, 52, 0.18);
+    border-radius: 3px;
+}
+
+.go-sparkles-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.go-corner {
+    position: absolute;
+    width: clamp(90px, 14vw, 195px);
+    height: clamp(90px, 14vw, 195px);
+    pointer-events: none;
+    z-index: 2;
+    color: #b78d39;
+    opacity: 0.72;
+}
+
+.go-corner--tl { top: clamp(16px, 2.5vw, 32px); left: clamp(16px, 2.5vw, 32px); }
+.go-corner--tr { top: clamp(16px, 2.5vw, 32px); right: clamp(16px, 2.5vw, 32px); transform: scaleX(-1); }
+.go-corner--bl { bottom: clamp(16px, 2.5vw, 32px); left: clamp(16px, 2.5vw, 32px); transform: scaleY(-1); }
+.go-corner--br { bottom: clamp(16px, 2.5vw, 32px); right: clamp(16px, 2.5vw, 32px); transform: scale(-1); }
+
+/* Center Inauguration Content */
+.go-center {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: min(90vw, 700px);
+    padding: clamp(14px, 3vh, 32px) clamp(16px, 3vw, 28px);
+}
+
+.go-logo-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin-bottom: clamp(12px, 2.2vh, 22px);
+    will-change: transform, opacity;
+}
+
+.go-logo-halo {
+    position: absolute;
+    inset: -26px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(226, 184, 86, 0.52) 0%, rgba(226, 184, 86, 0.18) 46%, transparent 74%);
+    filter: blur(8px);
+}
+
+.go-logo-frame {
+    position: relative;
+    width: clamp(104px, 19vmin, 160px);
+    height: clamp(104px, 19vmin, 160px);
+    padding: 7px;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #f9e6b3 0%, #c89d42 42%, #f1d997 72%, #9d7324 100%);
+    box-shadow:
+        0 18px 42px rgba(92, 56, 12, 0.22),
+        0 0 36px rgba(218, 175, 76, 0.34),
+        inset 0 1px 1px rgba(255, 252, 240, 0.85);
+}
+
+.go-logo-mat {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #efece4;
+    border: 1px solid rgba(154, 114, 34, 0.28);
+}
+
+.go-logo-mat picture {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+}
+
+.go-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.go-logo-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: #9c7426;
+    font-family: var(--serif);
+    font-size: 28px;
+    letter-spacing: 0.12em;
+}
+
+.go-welcome-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.go-brand-title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(28px, 5vw, 48px);
+    line-height: 1.04;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    background: linear-gradient(135deg, #7e5917 0%, #c69a3d 35%, #8f671e 65%, #d6ad53 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 1px 0 rgba(255, 250, 236, 0.85));
+}
+
+.go-brand-subtitle {
+    margin: clamp(6px, 1vh, 10px) 0 0;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: clamp(12px, 1.55vw, 15px);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #6a4d19;
+}
+
+.go-ornament-rule {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: min(240px, 60vw);
+    margin: clamp(12px, 2vh, 18px) 0;
+}
+
+.go-ornament-rule span:first-child,
+.go-ornament-rule span:last-child {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #c2953a, transparent);
+}
+
+.go-ornament-diamond {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    background: #c2953a;
+    box-shadow: 0 0 8px rgba(194, 149, 58, 0.55);
+}
+
+.go-welcome-kicker {
+    margin: 0;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: clamp(11px, 1.35vw, 13px);
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    text-transform: uppercase;
+    color: #650e1f;
+}
+
+.go-welcome-tagline {
+    margin: clamp(6px, 1vh, 10px) 0 0;
+    font-family: var(--serif);
+    font-size: clamp(20px, 3vw, 31px);
+    line-height: 1.24;
+    color: #1c2c42;
+}
+
+.go-cta-wrap {
+    margin-top: clamp(18px, 3vh, 28px);
+}
+
+.go-enter-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 50px;
+    padding: 0 clamp(26px, 4vw, 40px);
+    border: 1.5px solid #e4c271;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #640c1d 0%, #430612 52%, #5c0c1b 100%);
+    color: #fbf0d3;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: clamp(12px, 1.4vw, 14px);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    overflow: hidden;
+    box-shadow:
+        0 14px 32px rgba(68, 8, 19, 0.28),
+        0 0 0 4px rgba(196, 152, 62, 0.16),
+        inset 0 1px 0 rgba(255, 240, 200, 0.35);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.go-enter-btn::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 48%;
+    height: 180%;
+    transform: rotate(22deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 242, 204, 0.28), transparent);
+    transition: left 0.65s ease;
+    pointer-events: none;
+}
+
+.go-enter-btn:hover {
+    transform: translateY(-2px);
+    border-color: #f4d88c;
+    box-shadow:
+        0 18px 36px rgba(68, 8, 19, 0.34),
+        0 0 24px rgba(212, 168, 69, 0.38),
+        0 0 0 5px rgba(196, 152, 62, 0.22);
+}
+
+.go-enter-btn:hover::after {
+    left: 130%;
+}
+
+.go-enter-btn:focus-visible {
+    outline: 3px solid #b68b3c;
+    outline-offset: 4px;
+}
+
+/* Skip Intro Control */
+.go-skip-btn {
+    position: absolute;
+    top: clamp(14px, 2.6vh, 24px);
+    right: clamp(14px, 2.6vw, 28px);
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 15px;
+    border: 1px solid rgba(242, 214, 146, 0.55);
+    border-radius: 999px;
+    background: rgba(34, 4, 11, 0.62);
+    backdrop-filter: blur(8px);
+    color: #f7e6bd;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.go-skip-btn:hover {
+    background: rgba(62, 7, 19, 0.86);
+    border-color: #f7dea0;
+    transform: translateY(-1px);
+}
+
+.go-skip-btn:focus-visible {
+    outline: 2px solid #f7dea0;
+    outline-offset: 3px;
+}
+
+/* Luxury Burgundy Velvet Curtains */
+.go-curtains-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    transform-style: preserve-3d;
+}
+
+.go-seam-glow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 14px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(255, 229, 158, 0.85) 0%, rgba(226, 178, 76, 0.32) 45%, transparent 78%);
+    filter: blur(4px);
+    z-index: 22;
+}
+
+.go-curtain {
+    position: absolute;
+    top: -2%;
+    bottom: -4%;
+    width: 52.5%;
+    display: flex;
+    transform-style: preserve-3d;
+    will-change: transform;
+    background:
+        radial-gradient(ellipse 100% 70% at 50% 25%, rgba(145, 20, 42, 0.42), transparent 72%),
+        linear-gradient(180deg, #4f0614 0%, #6d0b1e 38%, #540716 74%, #2d020a 100%);
+    box-shadow: 0 0 48px rgba(18, 1, 5, 0.78);
+}
+
+.go-curtain--left {
+    left: -1.5%;
+    transform-origin: left center;
+}
+
+.go-curtain--right {
+    right: -1.5%;
+    transform-origin: right center;
+}
+
+.go-pleats {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+}
+
+.go-pleat {
+    flex: 1 1 0;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        rgba(24, 1, 6, 0.88) 0%,
+        rgba(84, 7, 22, 0.34) 22%,
+        rgba(164, 30, 56, 0.46) 46%,
+        rgba(122, 14, 35, 0.25) 68%,
+        rgba(22, 1, 5, 0.9) 100%
+    );
+    box-shadow: inset 0 45px 75px rgba(15, 0, 3, 0.58), inset 0 -60px 85px rgba(12, 0, 3, 0.72);
+    will-change: transform;
+}
+
+.go-velvet-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 20% 20%, rgba(255, 198, 210, 0.06) 0%, transparent 45%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px);
+}
+
+.go-curtain-trim {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: clamp(9px, 1.1vw, 15px);
+    z-index: 4;
+    background:
+        repeating-linear-gradient(
+            180deg,
+            #f3dca0 0px,
+            #c7993c 4px,
+            #8d6319 8px,
+            #e8ca7d 12px
+        );
+    box-shadow:
+        0 0 12px rgba(235, 194, 102, 0.45),
+        inset 1px 0 2px rgba(255, 250, 225, 0.75);
+}
+
+.go-curtain--left .go-curtain-trim {
+    right: 0;
+    border-left: 2px solid #593b0b;
+}
+
+.go-curtain--right .go-curtain-trim {
+    left: 0;
+    border-right: 2px solid #593b0b;
+}
+
+.go-tassel-wrap {
+    position: absolute;
+    top: 52%;
+    width: clamp(80px, 11vw, 145px);
+    height: clamp(120px, 16vw, 200px);
+    z-index: 6;
+    pointer-events: none;
+    will-change: transform;
+    filter: drop-shadow(0 8px 12px rgba(18, 2, 5, 0.65));
+}
+
+.go-curtain--left .go-tassel-wrap {
+    right: 6%;
+    transform-origin: left top;
+}
+
+.go-curtain--right .go-tassel-wrap {
+    left: 6%;
+    transform-origin: right top;
+}
+
+/* Upper Theatre Valance Pelmet */
+.go-valance {
+    position: absolute;
+    top: 0;
+    left: -1%;
+    right: -1%;
+    height: clamp(46px, 7.2vh, 74px);
+    z-index: 25;
+    display: flex;
+    pointer-events: none;
+    filter: drop-shadow(0 12px 24px rgba(14, 0, 3, 0.78));
+    will-change: transform;
+}
+
+.go-valance-swag {
+    flex: 1 1 0;
+    height: 100%;
+    border-radius: 0 0 50% 50% / 0 0 80% 80%;
+    background:
+        radial-gradient(ellipse at 50% 20%, #8b142a 0%, #5e0818 54%, #31020a 100%);
+    border-bottom: 4px solid #d4aa4f;
+    box-shadow: inset 0 -4px 8px rgba(255, 232, 174, 0.25);
+}
+
+@media (max-width: 760px) {
+    .go-curtain {
+        width: 53.5%;
+    }
+
+    .go-valance-swag:nth-child(n+6) {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .go-overlay,
+    .go-curtain,
+    .go-pleat,
+    .go-enter-btn {
+        transition: none !important;
+        animation: none !important;
+    }
+}

@@ -1,0 +1,40 @@
+<?php
+
+return [
+    'max_upload_kilobytes' => (int) env('RASA_BOOK_UPLOAD_MAX_KB', 30720),
+    'max_archive_entries' => (int) env('RASA_BOOK_MAX_ARCHIVE_ENTRIES', 25000),
+    'max_expanded_bytes' => (int) env('RASA_BOOK_MAX_EXPANDED_BYTES', 209715200),
+    'libreoffice_binary' => env('LIBREOFFICE_BINARY', 'soffice'),
+    'ghostscript_binary' => env('RASA_GHOSTSCRIPT_BINARY'),
+    'max_preliminary_pdf_pages' => null,
+    'publisher_defaults' => [
+        'publisher_name' => env('RASA_PUBLISHER_NAME', 'Refined-Research & Analytical Support Associates Private Limited'),
+        'imprint_name' => env('RASA_IMPRINT_NAME', 'RASA Ebooks'),
+        'publisher_website' => env('RASA_PUBLISHER_WEBSITE', 'https://rasaedu.org'),
+        'ebook_portal' => env('RASA_EBOOK_PORTAL', 'https://www.ebooks.rasaedu.org'),
+        'country' => env('RASA_PUBLISHER_COUNTRY', 'India'),
+        'doi_prefix' => env('RASA_DOI_PREFIX', '10.67511'),
+        'default_license' => env('RASA_DEFAULT_LICENSE', 'CC BY 4.0'),
+        'citation_styles' => ['APA 7', 'MLA 9', 'Chicago 17', 'Harvard'],
+        'export_formats' => ['bibtex', 'ris'],
+    ],
+    'license_options' => ['CC BY 4.0', 'CC BY-NC 4.0', 'All Rights Reserved'],
+    'citation_style_options' => ['APA 7', 'MLA 9', 'Chicago 17', 'Harvard'],
+    'export_format_options' => ['bibtex', 'ris'],
+    'book_types' => ['authored' => 'Authored Book', 'edited' => 'Edited Book'],
+    'book_statuses' => [
+        'draft' => 'Draft',
+        'review' => 'In Review / Proofing',
+        'published' => 'Published',
+        'archived' => 'Archived',
+    ],
+    'book_file_categories' => [
+        'complete_pdf' => 'Complete Book PDF',
+        'complete_epub' => 'Complete Book EPUB',
+        'references' => 'References',
+        'bibliography' => 'Bibliography',
+        'glossary' => 'Glossary',
+        'index' => 'Index',
+        'appendix' => 'Appendix',
+    ],
+];
