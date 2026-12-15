@@ -1480,7 +1480,7 @@ function HomePage(props: {
                                     <strong className="bjiks-plaque-title">RASA Ebooks</strong>
                                     <p className="bjiks-plaque-sub">Monographs · Authored Books · Edited Volumes</p>
                                     <div className="bjiks-plaque-meta">
-                                        <span>DOI Prefix: {publisherSettings.doi_prefix}</span>
+                                        <span>Crossref DOI</span>
                                         <span>·</span>
                                         <span>{publisherSettings.default_license}</span>
                                     </div>
