@@ -3112,7 +3112,6 @@ function ReaderPage({
     const stageRef = useRef<HTMLDivElement | null>(null);
     const nodes = reader ? flattenReaderNodes(reader.nodes) : [];
     const currentIndex = nodes.findIndex((node) => node.id === currentNodeId);
-    const activeTreeNode = currentIndex >= 0 ? nodes[currentIndex] : null;
     const outlineLevel = Math.max(content?.depth ?? 1, 1);
     const HeadingTag = outlineLevel <= 6 ? `h${outlineLevel}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' : 'div';
     const headingFontSize = outlineLevel <= 5
@@ -3712,25 +3711,6 @@ function ReaderPage({
                                                 </div>
                                             )}
                                             <div className={`reader-content reader-content--outline-level-${outlineLevel}`} dangerouslySetInnerHTML={{ __html: content.content_html ?? '' }} />
-                                            {activeTreeNode && activeTreeNode.children.length > 0 && (
-                                                <section className="reader-chapter-sections" aria-label="Sections in this chapter">
-                                                    <h3>{outlineLevel === 1 ? 'Sections in this chapter' : 'Subsections'}</h3>
-                                                    <ol className="reader-chapter-sections-list">
-                                                        {activeTreeNode.children.map((child) => {
-                                                            const childParts = splitIndexedTitle(child.title, child.index_number, child.depth);
-                                                            return (
-                                                                <li key={child.id}>
-                                                                    <button type="button" className="reader-chapter-section-link" onClick={() => selectNode(child.id)}>
-                                                                        {childParts.prefix && <span className="reader-chapter-section-num">{childParts.prefix}.</span>}
-                                                                        <span>{childParts.text}</span>
-                                                                        <ChevronRight size={14} aria-hidden="true" />
-                                                                    </button>
-                                                                </li>
-                                                            );
-                                                        })}
-                                                    </ol>
-                                                </section>
-                                            )}
                                             {content.references_html && (
                                                 <section id="chapter-references" className="reader-references">
                                                     <h2>References</h2>
