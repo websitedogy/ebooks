@@ -1,10 +1,9 @@
 import React, { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-    ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Bookmark, Check, ChevronLeft, ChevronRight,
-    Download, Globe2, House, Mail, MapPin, Menu, Phone, Search, X,
+    ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
+    ChevronUp, Download, Globe2, House, Mail, MapPin, Menu, Phone, Quote, Search, Share2, X,
 } from 'lucide-react';
-import { GrandOpening, shouldShowGrandOpening } from './components/GrandOpening';
 import './bootstrap';
 
 type Contributor = {
@@ -614,7 +613,6 @@ function App() {
     const [googlePromptOpen, setGooglePromptOpen] = useState(false);
     const [googleBusy, setGoogleBusy] = useState(false);
     const [googleNotice, setGoogleNotice] = useState('');
-    const [showGrandOpening, setShowGrandOpening] = useState<boolean>(() => initialPage === 'home' && shouldShowGrandOpening());
 
     useEffect(() => {
         if (initialAuthState.status) {
@@ -1163,8 +1161,10 @@ function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function openReader(book: Book) {
-        const path = `${getBookPath(book.slug)}/read`;
+    function openReader(book: Book, nodeSlug?: string) {
+        const path = nodeSlug
+            ? `${getBookPath(book.slug)}/chapters/${encodeURIComponent(nodeSlug)}`
+            : `${getBookPath(book.slug)}/read`;
         if (adsenseRuntime.auto_ads_enabled && adsenseRuntime.script_enabled) {
             // A document navigation removes Auto Ads state before the reader is rendered.
             window.location.assign(path);
@@ -1193,7 +1193,7 @@ function App() {
     return (
         <>
             <div className="announcement">
-                <strong>Knowledge is a shared resource.</strong>&nbsp; Discover open scholarship, freely available to everyone.
+                <strong>RASA Ebooks</strong>&nbsp; · Open Access Academic Publishing · Peer Reviewed
             </div>
             <header className="site-header">
                 <div className="header-inner">
@@ -1328,15 +1328,18 @@ function App() {
                     onOpenAuthor={openAuthor}
                     onOpenBook={openBook}
                     onReadBook={openReader}
+                    onReadNode={(nodeSlug) => openReader(selectedBook, nodeSlug)}
                     onRead={() => openReader(selectedBook)}
                 />
             )}
             {page === 'detail' && !selectedBook && <div className={detailError ? 'error-message' : 'status-message'} role={detailError ? 'alert' : 'status'}>{detailError || (detailLoading ? 'Loading book details…' : 'Book details are unavailable.')}</div>}
             {page === 'reader' && selectedBook && (
                 <ReaderPage
+                    key={selectedBook.slug}
                     book={selectedBook}
                     auth={auth}
                     onBack={() => closeReader(selectedBook)}
+                    onOpenAuthor={openAuthor}
                     onRequireGoogle={() => {
                         setGoogleNotice('');
                         const idClient = window.google?.accounts?.id;
@@ -1391,13 +1394,6 @@ function App() {
                 </aside>
             )}
             {toast && <div className="toast" role="status">{toast}</div>}
-            {showGrandOpening && page === 'home' && (
-                <GrandOpening
-                    logoWebp={window.rasaAssetUrls?.logoWebp ?? '/downloads/logo.webp'}
-                    logoFallback={window.rasaAssetUrls?.logoFallback ?? '/downloads/logo.png'}
-                    onComplete={() => setShowGrandOpening(false)}
-                />
-            )}
         </>
     );
 }
@@ -1427,7 +1423,7 @@ function Brand({ onClick }: { onClick: () => void }) {
                     </picture>
                 )}
             </span>
-            <span className="brand-wordmark"><strong>Ebooks</strong><small>OPEN ACCESS</small></span>
+            <span className="brand-wordmark"><strong>RASA Ebooks</strong><small>OPEN ACCESS PUBLISHING</small></span>
         </a>
     );
 }
@@ -1447,108 +1443,254 @@ function HomePage(props: {
     onOpen: (book: Book) => void;
     onRead: (book: Book) => void;
 }) {
+    const logoWebp = window.rasaAssetUrls?.logoWebp ?? '/downloads/logo.webp';
+    const logoFallback = window.rasaAssetUrls?.logoFallback ?? '/downloads/logo.png';
     const topicItems = props.categories.length
-        ? props.categories.slice(0, 6).map((cat, idx) => ({
+        ? props.categories.slice(0, 8).map((cat, idx) => ({
             name: cat.name,
             slug: cat.slug,
-            desc: categoryDescriptions[idx] ?? cat.description,
+            desc: cat.description || categoryDescriptions[idx] || 'Open-access scholarly monographs and edited volumes.',
+            count: cat.book_count,
         }))
         : categories.map((topic, index) => ({
             name: topic,
             slug: slugify(topic),
             desc: categoryDescriptions[index],
+            count: 0,
         }));
 
+    const totalPublishedBooks = props.categories.reduce((sum, cat) => sum + (cat.book_count || 0), 0) || props.books.length;
+    const disciplineCount = props.categories.length || categories.length;
+
     return (
-        <main>
-            <section className="hero">
-                <div className="hero-inner">
-                    <div className="hero-copy-block">
-                        <div className="hero-eyebrow">A library without walls</div>
-                        <h1>RASA Ebooks: Global Open-Access Academic Publishing</h1>
-                        <p className="hero-copy">Peer-reviewed academic books, monographs, and edited volumes. <strong>100% Open Access</strong>—free to read, download, and cite worldwide.</p>
-                        <SearchBox query={props.query} setQuery={props.setQuery} onSearch={props.onSearch} />
-                        <div className="hero-actions">
-                            <a className="hero-action-primary" href={getCatalogPath()} onClick={(e) => handleSpaClick(e, () => props.onBrowse({ type: 'Book' }))}>Browse Ebooks</a>
-                            <a className="hero-action-secondary" href={getProposalPath()} onClick={(e) => handleSpaClick(e, props.onSubmitProposal)}>Submit Proposal</a>
+        <main className="bjiks-home">
+            <section className="bjiks-hero">
+                <div className="bjiks-hero-container">
+                    <div className="bjiks-hero-content">
+                        <div className="bjiks-hero-left">
+                            <div className="bjiks-hero-plaque">
+                                <div className="bjiks-hero-plaque-inner">
+                                    <span className="bjiks-plaque-kicker">OPEN ACCESS ACADEMIC PUBLISHING</span>
+                                    <div className="bjiks-plaque-logo">
+                                        <picture>
+                                            <source srcSet={logoWebp} type="image/webp" />
+                                            <img src={logoFallback} alt="RASA Ebooks emblem" width={118} height={118} loading="eager" decoding="async" fetchPriority="high" />
+                                        </picture>
+                                    </div>
+                                    <strong className="bjiks-plaque-title">RASA Ebooks</strong>
+                                    <p className="bjiks-plaque-sub">Monographs · Authored Books · Edited Volumes</p>
+                                    <div className="bjiks-plaque-meta">
+                                        <span>DOI Prefix: {publisherSettings.doi_prefix}</span>
+                                        <span>·</span>
+                                        <span>{publisherSettings.default_license}</span>
+                                    </div>
+                                    <div className="bjiks-plaque-publisher">
+                                        <small>PUBLISHED BY</small>
+                                        <span>{publisherSettings.publisher_name}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="bjiks-hero-right">
+                            <h1>RASA Open-Access Academic Ebooks</h1>
+                            <p>
+                                RASA Ebooks is a peer-reviewed, open-access scholarly book publishing portal dedicated to high-impact monographs, authored books, and edited volumes. Published by {publisherSettings.publisher_name} ({publisherSettings.country}), it provides barrier-free global access to rigorous academic knowledge.
+                            </p>
+                            <form className="bjiks-hero-search" onSubmit={props.onSearch} role="search">
+                                <Search size={16} aria-hidden="true" />
+                                <input
+                                    value={props.query}
+                                    onChange={(event) => props.setQuery(event.target.value)}
+                                    placeholder="Search books, authors, ISBN, DOI, or subjects..."
+                                    aria-label="Search the library"
+                                />
+                                <button type="submit">Search</button>
+                            </form>
+                            <div className="bjiks-hero-cta">
+                                <a className="bjiks-btn-gold" href={getCatalogPath()} onClick={(e) => handleSpaClick(e, () => props.onBrowse({ type: 'Book' }))}>Browse Ebooks</a>
+                                <a className="bjiks-btn-outline" href={getProposalPath()} onClick={(e) => handleSpaClick(e, props.onSubmitProposal)}>Submit Proposal</a>
+                            </div>
                         </div>
                     </div>
-                    <BookOpen className="hero-watermark" size={340} strokeWidth={0.65} aria-hidden="true" />
                 </div>
             </section>
+
+            <div className="bjiks-stats-bar" aria-label="Publishing statistics">
+                <div className="bjiks-stats-grid">
+                    <div className="bjiks-stat-item">
+                        <div className="bjiks-stat-num">{String(totalPublishedBooks).padStart(2, '0')}</div>
+                        <div className="bjiks-stat-lbl">Published Titles</div>
+                    </div>
+                    <div className="bjiks-stat-item">
+                        <div className="bjiks-stat-num">{String(disciplineCount).padStart(2, '0')}</div>
+                        <div className="bjiks-stat-lbl">Disciplines Covered</div>
+                    </div>
+                    <div className="bjiks-stat-item">
+                        <div className="bjiks-stat-num">100%</div>
+                        <div className="bjiks-stat-lbl">Open Access · {publisherSettings.default_license}</div>
+                    </div>
+                    <div className="bjiks-stat-item">
+                        <div className="bjiks-stat-num">DOI</div>
+                        <div className="bjiks-stat-lbl">Crossref Registered</div>
+                    </div>
+                </div>
+            </div>
+
             {props.books.length > 0 && adPlacementAvailable('home_top') && (
                 <div className="adsense-band">
                     <AdSenseUnit placement="home_top" />
                 </div>
             )}
-            <section className="features-strip" aria-label="RASA Ebooks features">
-                <div className="features-inner">
-                    <div className="features-intro">
-                        <span>THE RASA STANDARD</span>
-                        <h2>Research made{' '}<br />open to everyone.</h2>
-                        <p>Scholarly publishing with clarity, care, and global access.</p>
+
+            <section className="bjiks-section bjiks-bg-white" aria-label="Platform overview">
+                <div className="bjiks-container">
+                    <div className="bjiks-sec-header">
+                        <span className="bjiks-sec-tag">PLATFORM OVERVIEW</span>
+                        <h2 className="bjiks-sec-title">A &ldquo;Refined&rdquo; Scholarly Book Platform</h2>
+                        <p className="bjiks-sec-sub">Scholarly publishing backed by rigorous peer review, global metadata standards, and immediate open-access dissemination.</p>
+                        <div className="bjiks-gold-rule" aria-hidden="true" />
                     </div>
-                    <div className="features-grid">
-                        <article className="feature-card">
-                            <span className="feature-card-icon"><BadgeCheck size={22} strokeWidth={1.7} /></span>
-                            <span className="feature-card-index">01 / QUALITY</span>
-                            <h3>Peer-Reviewed</h3>
-                            <p>Academic publishing backed by expert review.</p>
+                    <div className="bjiks-two-col">
+                        <article className="bjiks-content-block">
+                            <h3>Our Mission</h3>
+                            <ul className="bjiks-mission-list">
+                                <li>
+                                    <strong>Peer-Reviewed Scholarship:</strong>
+                                    <span> Every monograph, authored book, and edited volume undergoes structured editorial screening and expert academic peer review.</span>
+                                </li>
+                                <li>
+                                    <strong>100% Open Access:</strong>
+                                    <span> Free to read chapter-by-chapter online and download in full without paywalls or subscription barriers.</span>
+                                </li>
+                                <li>
+                                    <strong>Global Indexing &amp; Citations:</strong>
+                                    <span> Crossref DOI assignment, ISBN registration, ORCID author linking, and automated APA, MLA, Chicago, Harvard, BibTeX, and RIS exports.</span>
+                                </li>
+                                <li>
+                                    <strong>Structured Digital Reading:</strong>
+                                    <span> Clean hierarchical chapters, abstracts, keywords, inline tables, and full-text in-book search designed for researchers worldwide.</span>
+                                </li>
+                            </ul>
                         </article>
-                        <article className="feature-card">
-                            <span className="feature-card-icon"><BookOpen size={22} strokeWidth={1.7} /></span>
-                            <span className="feature-card-index">02 / SCHOLARSHIP</span>
-                            <h3>Scholarly Ebooks</h3>
-                            <p>Ebooks, monographs, and edited volumes.</p>
-                        </article>
-                        <article className="feature-card">
-                            <span className="feature-card-icon"><Download size={22} strokeWidth={1.7} /></span>
-                            <span className="feature-card-index">03 / ACCESS</span>
-                            <h3>100% Open Access</h3>
-                            <p>Free to read and download.</p>
-                        </article>
-                        <article className="feature-card">
-                            <span className="feature-card-icon"><Globe2 size={22} strokeWidth={1.7} /></span>
-                            <span className="feature-card-index">04 / REACH</span>
-                            <h3>Global Reach</h3>
-                            <p>Read, download, and cite research worldwide.</p>
+                        <article className="bjiks-content-block bjiks-profile-block">
+                            <h3>About {publisherSettings.imprint_name}</h3>
+                            <dl className="bjiks-profile-list">
+                                <div className="bjiks-profile-row">
+                                    <dt>Publisher</dt>
+                                    <dd>{publisherSettings.publisher_name}</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Imprint</dt>
+                                    <dd>{publisherSettings.imprint_name}</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>DOI Prefix</dt>
+                                    <dd>{publisherSettings.doi_prefix}</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Access &amp; License</dt>
+                                    <dd>Open Access · {publisherSettings.default_license}</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Publication Types</dt>
+                                    <dd>Authored Books, Monographs &amp; Edited Volumes</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Available Formats</dt>
+                                    <dd>Interactive Online Reader, PDF &amp; EPUB</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Headquarters</dt>
+                                    <dd>{publisherSettings.country}</dd>
+                                </div>
+                            </dl>
+                            <h4>Continuous Book Publishing</h4>
+                            <p className="bjiks-profile-note">
+                                Authors and academic editors are invited to submit monograph and edited volume proposals year-round.{' '}
+                                <a href={getProposalPath()} onClick={(e) => handleSpaClick(e, props.onSubmitProposal)}>Submit a book proposal →</a>
+                            </p>
                         </article>
                     </div>
                 </div>
             </section>
-            <section className="section">
-                <div className="section-heading">
-                    <div><h2>Latest Open-Access Releases</h2><p>Recently published open-access books in the collection.</p></div>
-                    <a className="link-button" href={getCatalogPath()} onClick={(e) => handleSpaClick(e, () => props.onBrowse({ type: 'Book' }))}>View all books <ArrowRight size={15} /></a>
+
+            <section className="bjiks-section bjiks-bg-grey">
+                <div className="bjiks-container">
+                    <div className="bjiks-sec-header">
+                        <span className="bjiks-sec-tag">LATEST PUBLICATIONS</span>
+                        <h2 className="bjiks-sec-title">
+                            <a href={getCatalogPath()} onClick={(e) => handleSpaClick(e, () => props.onBrowse({ type: 'Book' }))}>Recent Open-Access Releases</a>
+                        </h2>
+                        <p className="bjiks-sec-sub">Newly published peer-reviewed books available to read online and download free.</p>
+                        <div className="bjiks-gold-rule" aria-hidden="true" />
+                    </div>
+                    {props.error ? (
+                        <div className="error-message" role="alert">Could not load latest releases: {props.error}</div>
+                    ) : props.loading ? (
+                        <div className="status-message">Gathering the latest releases…</div>
+                    ) : props.books.length > 0 ? (
+                        <>
+                            <LatestReleaseGrid books={props.books} onOpen={props.onOpen} onRead={props.onRead} priorityFirst />
+                            <div className="bjiks-center-cta">
+                                <a className="bjiks-btn-navy-outline" href={getCatalogPath()} onClick={(e) => handleSpaClick(e, () => props.onBrowse({ type: 'Book' }))}>
+                                    View All Published Ebooks <ArrowRight size={15} aria-hidden="true" />
+                                </a>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="empty-state">No published books are available yet.</div>
+                    )}
                 </div>
-                {props.error ? <div className="error-message" role="alert">Could not load latest releases: {props.error}</div> : props.loading ? <div className="status-message">Gathering the latest releases…</div> : props.books.length > 0 ? (
-                    <LatestReleaseGrid books={props.books} onOpen={props.onOpen} onRead={props.onRead} priorityFirst />
-                ) : <div className="empty-state">No published books are available yet.</div>}
             </section>
+
             {props.books.length > 0 && adPlacementAvailable('home_middle') && (
                 <div className="adsense-band">
                     <AdSenseUnit placement="home_middle" />
                 </div>
             )}
-            <section className="section topics-section">
-                <div className="section-heading">
-                    <div><h2>Browse Ebooks by Subject</h2></div>
-                    <a className="link-button" href={getCategoriesPath()} onClick={(e) => handleSpaClick(e, props.onOpenCategories)}>All subjects <ArrowRight size={15} /></a>
-                </div>
-                <div className="topic-grid">
-                    {topicItems.map((topic) => (
-                        <a className="topic-card" key={topic.slug} href={getCategoryPath(topic.slug)} onClick={(e) => handleSpaClick(e, () => props.onOpenCategory(topic.slug))}>
-                            <span><strong>{topic.name}</strong><small>{topic.desc}</small></span><ChevronRight size={18} />
+
+            <section className="bjiks-section bjiks-bg-white">
+                <div className="bjiks-container">
+                    <div className="bjiks-sec-header">
+                        <span className="bjiks-sec-tag">AIMS &amp; SCOPE</span>
+                        <h2 className="bjiks-sec-title">Browse Ebooks by Subject</h2>
+                        <p className="bjiks-sec-sub">RASA Ebooks spans interdisciplinary sciences, social studies, technology, and humanities.</p>
+                        <div className="bjiks-gold-rule" aria-hidden="true" />
+                    </div>
+                    <div className="bjiks-scope-grid">
+                        {topicItems.map((topic, index) => {
+                            const Icon = index % 4 === 0 ? BookOpen : index % 4 === 1 ? Globe2 : index % 4 === 2 ? BadgeCheck : Download;
+                            return (
+                                <a className="bjiks-scope-card" key={topic.slug} href={getCategoryPath(topic.slug)} onClick={(e) => handleSpaClick(e, () => props.onOpenCategory(topic.slug))}>
+                                    <div className="bjiks-scope-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.8} /></div>
+                                    <h3 className="bjiks-scope-name">{topic.name}</h3>
+                                    <p className="bjiks-scope-desc">{topic.desc}</p>
+                                    {topic.count > 0 && <span className="bjiks-scope-count">{topic.count} {topic.count === 1 ? 'Title' : 'Titles'} →</span>}
+                                </a>
+                            );
+                        })}
+                    </div>
+                    <div className="bjiks-center-cta">
+                        <a className="bjiks-btn-navy-outline" href={getCategoriesPath()} onClick={(e) => handleSpaClick(e, props.onOpenCategories)}>
+                            Explore All Subject Categories <ArrowRight size={15} aria-hidden="true" />
                         </a>
-                    ))}
+                    </div>
                 </div>
             </section>
-            <section className="open-callout">
-                <div className="open-callout-inner">
-                    <div><h2>Ready to Publish Your Research as an Open-Access Ebook?</h2><p>Submit your monograph or edited book proposal to RASA Ebooks for global reach, peer review, and Crossref DOI assignment.</p></div>
-                    <a className="button-gold" href={getProposalPath()} onClick={(e) => handleSpaClick(e, props.onSubmitProposal)}>Submit Your Proposal Now <ArrowRight size={14} /></a>
+
+            <section className="bjiks-callout">
+                <div className="bjiks-container bjiks-callout-inner">
+                    <div>
+                        <span className="bjiks-callout-tag">CALL FOR BOOK PROPOSALS</span>
+                        <h2>Ready to Publish Your Research as an Open-Access Ebook?</h2>
+                        <p>Submit your monograph or edited volume proposal to {publisherSettings.imprint_name} for global reach, peer review, and Crossref DOI assignment.</p>
+                    </div>
+                    <a className="bjiks-btn-gold" href={getProposalPath()} onClick={(e) => handleSpaClick(e, props.onSubmitProposal)}>
+                        Submit Your Proposal Now <ArrowRight size={14} aria-hidden="true" />
+                    </a>
                 </div>
             </section>
+
             {props.books.length >= 4 && adPlacementAvailable('home_bottom') && (
                 <div className="adsense-band">
                     <AdSenseUnit placement="home_bottom" />
@@ -2231,6 +2373,12 @@ function getOrcidUrl(orcidId?: string | null): string {
     return /^[0-9X-]+$/i.test(normalized) ? `https://orcid.org/${normalized}` : '';
 }
 
+function getDoiUrl(rawDoi?: string | null): string {
+    const raw = rawDoi?.trim() ?? '';
+    if (!raw) return '';
+    return /^https?:\/\//i.test(raw) ? raw : `https://doi.org/${raw.replace(/^doi:\s*/i, '')}`;
+}
+
 function renderContributorNames(people: Contributor[], fallback = '', showCorresponding = false, onOpenAuthor?: (slug: string) => void) {
     if (!people.length) {
         if (!fallback) return fallback;
@@ -2251,7 +2399,6 @@ function renderContributorNames(people: Contributor[], fallback = '', showCorres
     return people.map((person, index) => {
         const orcidUrl = getOrcidUrl(person.orcid_id);
         const authorSlug = slugify(person.full_name);
-        const suffix = showCorresponding && person.corresponding_author ? ' (Corresponding Author)' : '';
 
         return (
             <span key={`${person.full_name}-${person.contributor_order}-${index}`}>
@@ -2277,57 +2424,158 @@ function renderContributorNames(people: Contributor[], fallback = '', showCorres
                 ) : (
                     <span>{person.full_name}</span>
                 )}
-                {suffix}
             </span>
         );
     });
 }
 
+function affiliationCode(index: number): string {
+    return String(index + 1);
+}
+
 function ContributorProfiles({ heading, contributors, onOpenAuthor }: { heading: string; contributors: Contributor[]; onOpenAuthor?: (slug: string) => void }) {
     if (!contributors.length) return null;
-
-    const sorted = [...contributors].sort((a, b) => (a.contributor_order ?? 0) - (b.contributor_order ?? 0));
 
     return (
         <section className="contributor-profiles" aria-label={heading}>
             <h3>{heading}</h3>
-            <div className="contributor-profile-grid">
+            <ReaderInlineAuthors contributors={contributors} onOpenAuthor={onOpenAuthor} showBiosByDefault />
+        </section>
+    );
+}
+
+function ReaderInlineAuthors({
+    contributors,
+    fallback,
+    onOpenAuthor,
+    showBiosByDefault = false,
+    showEmails = false,
+    hideBios = false,
+}: {
+    contributors: Contributor[];
+    fallback?: string;
+    onOpenAuthor?: (slug: string) => void;
+    showBiosByDefault?: boolean;
+    showEmails?: boolean;
+    hideBios?: boolean;
+}) {
+    const [biosExpanded, setBiosExpanded] = useState(showBiosByDefault);
+
+    if (!contributors.length) {
+        if (!fallback) return null;
+        return (
+            <div className="reader-authors-byline">
+                <div className="reader-authors-inline">{renderContributorNames([], fallback, false, onOpenAuthor)}</div>
+            </div>
+        );
+    }
+
+    const sorted = [...contributors].sort((a, b) => (a.contributor_order ?? 0) - (b.contributor_order ?? 0));
+    const uniqueAffiliations: string[] = [];
+    const personAffiliationLetters = sorted.map((person) => {
+        const location = [person.city, person.state, person.country].filter(Boolean).join(', ');
+        const line = [person.department, person.institution, location]
+            .map((part) => part?.trim())
+            .filter(Boolean)
+            .join(', ');
+        if (!line) return '';
+        let idx = uniqueAffiliations.indexOf(line);
+        if (idx === -1) {
+            uniqueAffiliations.push(line);
+            idx = uniqueAffiliations.length - 1;
+        }
+        return affiliationCode(idx);
+    });
+
+    const contributorsWithBios = hideBios ? [] : sorted.filter((person) => Boolean(person.biography?.trim()));
+    const contributorsWithEmails = showEmails ? sorted.filter((person) => Boolean(person.email?.trim())) : [];
+
+    return (
+        <div className="reader-authors-byline">
+            <div className="reader-authors-inline">
                 {sorted.map((person, index) => {
                     const orcidUrl = getOrcidUrl(person.orcid_id);
                     const authorSlug = slugify(person.full_name);
-                    const affiliation = [person.department, person.institution].filter(Boolean).join(', ');
-                    const location = [person.city, person.state, person.country].filter(Boolean).join(', ');
-                    const givenFamily = [person.first_name, person.last_name].filter(Boolean).join(' ').trim();
-
+                    const letter = personAffiliationLetters[index];
+                    const isLast = index === sorted.length - 1;
                     return (
-                        <article className="contributor-profile-card" key={`${person.full_name}-${person.contributor_order ?? index}-${index}`}>
-                            <div className="contributor-profile-head">
-                                <h4>
-                                    {person.contributor_order ? <span className="contributor-order-badge">#{person.contributor_order}</span> : null}
-                                    {orcidUrl ? (
-                                        <a href={orcidUrl} target="_blank" rel="noreferrer">{person.full_name}</a>
-                                    ) : onOpenAuthor && authorSlug ? (
-                                        <a href={getAuthorPath(authorSlug)} onClick={(e) => handleSpaClick(e, () => onOpenAuthor(authorSlug))}>{person.full_name}</a>
-                                    ) : person.full_name}
-                                </h4>
-                                {person.corresponding_author && <span className="contributor-corresponding-badge">Corresponding Author</span>}
-                            </div>
-                            {givenFamily && givenFamily.toLowerCase() !== person.full_name.trim().toLowerCase() && (
-                                <p className="contributor-profile-meta"><strong>Name:</strong> {givenFamily}</p>
-                            )}
-                            {affiliation && <p className="contributor-profile-meta"><strong>Affiliation:</strong> {affiliation}</p>}
-                            {location && <p className="contributor-profile-meta"><strong>Location:</strong> {location}</p>}
-                            {orcidUrl && (
-                                <p className="contributor-profile-meta">
-                                    <strong>ORCID:</strong> <a href={orcidUrl} target="_blank" rel="noreferrer">{person.orcid_id}</a>
-                                </p>
-                            )}
-                            {person.biography && <p className="contributor-profile-bio">{person.biography}</p>}
-                        </article>
+                        <span className="reader-author-inline-item" key={`${person.full_name}-${person.contributor_order ?? index}-${index}`}>
+                            <span className="reader-author-entry">
+                                {onOpenAuthor && authorSlug ? (
+                                    <a href={getAuthorPath(authorSlug)} onClick={(e) => handleSpaClick(e, () => onOpenAuthor(authorSlug))}>{person.full_name}</a>
+                                ) : orcidUrl ? (
+                                    <a href={orcidUrl} target="_blank" rel="noreferrer" title={`ORCID: ${person.orcid_id}`}>{person.full_name}</a>
+                                ) : (
+                                    <span className="reader-author-inline-name">{person.full_name}</span>
+                                )}
+                                {letter && <sup className="reader-author-sup">{letter}</sup>}
+                                {orcidUrl && (
+                                    <a
+                                        className="reader-author-orcid-badge"
+                                        href={orcidUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title={`ORCID: ${person.orcid_id}`}
+                                        aria-label={`${person.full_name} ORCID profile`}
+                                    >
+                                        iD
+                                    </a>
+                                )}
+                            </span>
+                            {!isLast && <span className="reader-author-comma" aria-hidden="true">,</span>}
+                        </span>
                     );
                 })}
             </div>
-        </section>
+            {uniqueAffiliations.length > 0 && (
+                <ol className="reader-affiliations-list">
+                    {uniqueAffiliations.map((aff, idx) => (
+                        <li className="reader-affiliation-row" key={aff}>
+                            <sup className="reader-affiliation-code">{affiliationCode(idx)}</sup>
+                            <span>{aff}</span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+            {contributorsWithEmails.length > 0 && (
+                <ul className="reader-author-emails-list" aria-label="Author email addresses">
+                    {contributorsWithEmails.map((person, idx) => {
+                        const email = person.email!.trim();
+                        return (
+                            <li className="reader-author-email-row" key={`${person.full_name}-email-${idx}`}>
+                                <Mail size={13} aria-hidden="true" />
+                                {contributorsWithEmails.length > 1 && <span className="reader-author-email-name">{person.full_name}:</span>}
+                                <a href={`mailto:${email}`}>{email}</a>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+            {contributorsWithBios.length > 0 && (
+                <div className="reader-author-bios-block">
+                    {!showBiosByDefault && (
+                        <button
+                            type="button"
+                            className="reader-authors-toggle"
+                            aria-expanded={biosExpanded}
+                            onClick={() => setBiosExpanded((current) => !current)}
+                        >
+                            <span>{biosExpanded ? 'Hide author biographies' : 'Author biographies'}</span>
+                            {biosExpanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                        </button>
+                    )}
+                    {biosExpanded && (
+                        <div className="reader-authors-drawer">
+                            {contributorsWithBios.map((person, idx) => (
+                                <p className="reader-author-bio-item" key={`${person.full_name}-bio-${idx}`}>
+                                    <strong>{person.full_name}:</strong> {person.biography}
+                                </p>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -2340,6 +2588,7 @@ function DetailPage({
     onOpenAuthor,
     onOpenBook,
     onReadBook,
+    onReadNode,
     onRead,
 }: {
     book: Book;
@@ -2350,6 +2599,7 @@ function DetailPage({
     onOpenAuthor: (slug: string) => void;
     onOpenBook: (book: Book) => void;
     onReadBook: (book: Book) => void;
+    onReadNode?: (nodeSlug: string) => void;
     onRead: () => void;
 }) {
     const [activeTab, setActiveTab] = useState<'Overview' | 'Contents' | 'Citation'>('Overview');
@@ -2364,11 +2614,25 @@ function DetailPage({
         const depth = Math.max(node.depth, 1);
         const fontSize = Math.max(11, 16 - ((depth - 1) * 0.6));
         const { text } = splitIndexedTitle(node.title, node.index_number, node.depth);
+        const chapterHref = `${getBookPath(book.slug)}/chapters/${encodeURIComponent(node.slug)}`;
         return (
             <li key={node.id} className={`detail-outline-item detail-outline-item--level-${depth}`}>
                 <div className="detail-outline-row" style={{ fontSize: `${fontSize}px`, fontWeight: depth === 1 ? 700 : depth <= 3 ? 600 : 500 }}>
-                    {node.index_number && <span className="detail-outline-index">{depth === 1 ? `Chapter ${node.index_number}:` : `${node.index_number}.`}</span>}
-                    <span>{text}</span>
+                    {onReadNode ? (
+                        <a
+                            href={chapterHref}
+                            className="detail-outline-link"
+                            onClick={(event) => handleSpaClick(event, () => onReadNode(node.slug))}
+                        >
+                            {node.index_number && <span className="detail-outline-index">{depth === 1 ? `Chapter ${node.index_number}:` : `${node.index_number}.`}</span>}
+                            <span>{text}</span>
+                        </a>
+                    ) : (
+                        <>
+                            {node.index_number && <span className="detail-outline-index">{depth === 1 ? `Chapter ${node.index_number}:` : `${node.index_number}.`}</span>}
+                            <span>{text}</span>
+                        </>
+                    )}
                 </div>
                 {node.children.length > 0 && <ol className="detail-outline-list">{renderOutline(node.children)}</ol>}
             </li>
@@ -2386,9 +2650,7 @@ function DetailPage({
     ].some((value) => value?.trim()));
     const peopleLabel = book.book_type === 'edited' ? 'Volume Editors' : 'Authors';
     const categorySlug = book.category_slug || slugify(book.category);
-    const doiUrl = book.doi
-        ? /^https?:\/\//i.test(book.doi) ? book.doi : `https://doi.org/${book.doi.replace(/^doi:\s*/i, '')}`
-        : '';
+    const doiUrl = getDoiUrl(book.doi);
     const publicationDate = book.publication_date?.slice(0, 10) || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
     if (book.volume_number != null) publicationMetadata.push({ label: 'Volume No.', value: book.volume_number });
@@ -2478,6 +2740,18 @@ function DetailPage({
                 <div className="detail-copy">
                     <div className="eyebrow">{book.content_type} · <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></div>
                     <p className="detail-lead">{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}, published by ${book.imprint_name || book.publisher_name}.`}</p>
+                    {(people.length > 0 || book.author) && (
+                        <div className="detail-copy-authors">
+                            <span className="detail-copy-authors-label">{peopleLabel}</span>
+                            <ReaderInlineAuthors
+                                contributors={people}
+                                fallback={book.author}
+                                onOpenAuthor={onOpenAuthor}
+                                showEmails
+                                hideBios
+                            />
+                        </div>
+                    )}
                     <div className="detail-facts">
                         <div className="detail-fact"><span>Published</span><strong>{publicationDate}</strong></div>
                         <div className="detail-fact"><span>License</span><strong>{book.license}</strong></div>
@@ -2543,7 +2817,25 @@ type ReaderNode = {
 };
 
 type ReaderPayload = {
-    book: { title: string; slug: string; author: string; published_year: number; description: string; preliminary_pages?: PreliminaryPage[]; book_references: string | null };
+    book: {
+        title: string;
+        slug: string;
+        subtitle?: string | null;
+        author: string;
+        published_year: number;
+        publication_date?: string | null;
+        description: string;
+        doi?: string | null;
+        isbn?: string | null;
+        volume_number?: string | null;
+        edition_number?: string | null;
+        license?: string | null;
+        publisher_name?: string | null;
+        imprint_name?: string | null;
+        citation_styles?: string[];
+        preliminary_pages?: PreliminaryPage[];
+        book_references: string | null;
+    };
     nodes: ReaderNode[];
     progress: { node_id: number | null; progress_percent: number; scroll_position: number } | null;
 };
@@ -2785,12 +3077,14 @@ function ReaderPage({
     book,
     auth,
     onBack,
+    onOpenAuthor,
     onRequireGoogle,
     onSessionExpired,
 }: {
     book: Book;
     auth: AuthState;
     onBack: () => void;
+    onOpenAuthor?: (slug: string) => void;
     onRequireGoogle: () => void;
     onSessionExpired: () => void;
 }) {
@@ -2810,16 +3104,22 @@ function ReaderPage({
     const [progressError, setProgressError] = useState('');
     const [scrollPosition, setScrollPosition] = useState(initialReaderState.scrollPosition);
     const [activePane, setActivePane] = useState<'preliminary' | 'chapter'>(initialReaderState.activePane);
-    const [panelHidden, setPanelHidden] = useState(() => window.matchMedia('(max-width: 680px)').matches);
+    const [panelHidden, setPanelHidden] = useState(() => window.matchMedia('(max-width: 820px)').matches);
+    const [citeOpen, setCiteOpen] = useState(false);
+    const [citationStyle, setCitationStyle] = useState(() => (book.citation_styles?.[0] || publisherSettings.citation_styles[0] || 'APA 7'));
+    const [shareCopied, setShareCopied] = useState(false);
+    const [activeHeadingId, setActiveHeadingId] = useState<string>('');
+    const stageRef = useRef<HTMLDivElement | null>(null);
     const nodes = reader ? flattenReaderNodes(reader.nodes) : [];
     const currentIndex = nodes.findIndex((node) => node.id === currentNodeId);
+    const activeTreeNode = currentIndex >= 0 ? nodes[currentIndex] : null;
     const outlineLevel = Math.max(content?.depth ?? 1, 1);
     const HeadingTag = outlineLevel <= 6 ? `h${outlineLevel}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' : 'div';
     const headingFontSize = outlineLevel <= 5
         ? [30, 23, 20, 17, 16][outlineLevel - 1]
         : Math.max(14, 16 - ((outlineLevel - 5) * 0.5));
     const headingStyle = {
-        marginLeft: `${Math.min((outlineLevel - 1) * 24, 240)}px`,
+        marginLeft: outlineLevel === 1 ? '0px' : `${Math.min((outlineLevel - 1) * 18, 96)}px`,
         fontSize: `${headingFontSize}px`,
         fontWeight: outlineLevel === 1 ? 700 : outlineLevel <= 3 ? 600 : 500,
     };
@@ -2834,19 +3134,56 @@ function ReaderPage({
     const inlineHeadings = useMemo(() => {
         if (!content) return [];
         const document = new DOMParser().parseFromString(content.content_html ?? '', 'text/html');
-        const headings: InlineHeading[] = Array.from(document.body.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id], h4[id]'))
+        const headings: InlineHeading[] = [];
+        if (outlineLevel === 1 && content.abstract) headings.push({ id: 'chapter-abstract', title: 'Abstract', level: 2 });
+        Array.from(document.body.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id], h4[id]'))
             .map((heading) => ({
                 id: heading.id,
                 title: heading.textContent?.trim() ?? '',
                 level: Number(heading.tagName.slice(1)),
             }))
-            .filter((heading) => heading.title !== '');
+            .filter((heading) => heading.title !== '')
+            .forEach((heading) => headings.push(heading));
         if (content.references_html) headings.push({ id: 'chapter-references', title: 'References', level: 2 });
         if (currentIndex === nodes.length - 1 && reader?.book.book_references) {
             headings.push({ id: 'book-references', title: 'Book-level References', level: 2 });
         }
         return headings;
     }, [content, currentIndex, nodes.length, reader?.book.book_references]);
+
+    useEffect(() => {
+        setCiteOpen(false);
+        setShareCopied(false);
+    }, [currentNodeId]);
+
+    const metaBook = reader?.book;
+    const displayBookTitle = metaBook?.title || book.title;
+    const displayBookSubtitle = metaBook?.subtitle ?? book.subtitle;
+    const displayPubDate = metaBook?.publication_date || String(metaBook?.published_year || book.publication_date || book.published_year);
+    const displayIsbn = content?.citation_isbn || metaBook?.isbn || book.isbn;
+    const displayDoi = content?.citation_doi || metaBook?.doi || book.doi || '';
+    const displayDoiUrl = getDoiUrl(displayDoi);
+    const displayLicense = metaBook?.license || book.license || 'Open Access';
+    const displayImprint = metaBook?.imprint_name || book.imprint_name || metaBook?.publisher_name || book.publisher_name || 'RASA Ebooks';
+    const citationStylesList = metaBook?.citation_styles?.length
+        ? metaBook.citation_styles
+        : (book.citation_styles?.length ? book.citation_styles : publisherSettings.citation_styles);
+    const logoWebp = window.rasaAssetUrls?.logoWebp ?? '/downloads/logo.webp';
+    const logoFallback = window.rasaAssetUrls?.logoFallback ?? '/downloads/logo.png';
+
+    function handleShareChapter() {
+        const url = window.location.href;
+        if (navigator.share) {
+            void navigator.share({ title: headingText || displayBookTitle, url }).catch(() => {});
+            return;
+        }
+        if (navigator.clipboard?.writeText) {
+            void navigator.clipboard.writeText(url).then(() => {
+                setShareCopied(true);
+                window.setTimeout(() => setShareCopied(false), 2000);
+            }).catch(() => {});
+        }
+    }
 
     useEffect(() => {
         const cached = readerCache.get(book.slug);
@@ -3055,12 +3392,23 @@ function ReaderPage({
         }
         setActivePane('chapter');
         setCurrentNodeId(nodeId);
+        setActiveHeadingId('');
         setSearchResults([]);
         setProgressError('');
+        window.requestAnimationFrame(() => {
+            const top = stageRef.current
+                ? Math.max(0, stageRef.current.getBoundingClientRect().top + window.scrollY - 96)
+                : 0;
+            window.scrollTo({ top, behavior: 'smooth' });
+        });
     }
 
     function selectHeading(headingId: string) {
-        document.getElementById(headingId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActivePane('chapter');
+        setActiveHeadingId(headingId);
+        window.requestAnimationFrame(() => {
+            document.getElementById(headingId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
     }
 
     async function searchReader(event: FormEvent<HTMLFormElement>) {
@@ -3134,6 +3482,7 @@ function ReaderPage({
                             <button
                                 className={`reader-toc-node reader-toc-node--level-${nodeLevel}${activePane === 'chapter' && node.id === currentNodeId ? ' active' : ''}`}
                                 style={{ fontSize, fontWeight }}
+                                title={prefix ? `${nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`} ${text}` : text}
                                 aria-current={activePane === 'chapter' && node.id === currentNodeId ? 'page' : undefined}
                                 onClick={() => {
                                     selectNode(node.id);
@@ -3143,7 +3492,7 @@ function ReaderPage({
                                 }}
                             >
                                 {prefix && <span className="reader-toc-num">{nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`}</span>}
-                                <span>{text}</span>
+                                <span className="reader-toc-title">{text}</span>
                             </button>
                             {node.children.length > 0 && (
                                 <button
@@ -3156,6 +3505,22 @@ function ReaderPage({
                                 </button>
                             )}
                         </div>
+                        {activePane === 'chapter' && node.id === currentNodeId && inlineHeadings.length > 0 && (
+                            <ol className="reader-toc-inline-sublist" aria-label="Headings in this section">
+                                {inlineHeadings.map((heading) => (
+                                    <li className={`reader-inline-heading level-${heading.level}`} key={heading.id}>
+                                        <button
+                                            type="button"
+                                            className={activeHeadingId === heading.id ? 'active' : undefined}
+                                            title={heading.title}
+                                            onClick={() => selectHeading(heading.id)}
+                                        >
+                                            {heading.title}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
                         {node.children.length > 0 && expandedNodeIds.includes(node.id) && renderContents(node.children, level + 1)}
                     </li>
                 );
@@ -3174,14 +3539,225 @@ function ReaderPage({
                     <div className="empty-state">No chapter content is available for this title yet.</div>
                 ) : (
                     <div className={`reader-workspace${panelHidden ? ' panel-hidden' : ''}`}>
+                        <aside className="reader-book-meta-sidebar" aria-label="Book details">
+                            <button type="button" className="reader-meta-back" onClick={onBack}>
+                                <ArrowLeft size={14} aria-hidden="true" />
+                                <span>Book details</span>
+                            </button>
+                            <div className="reader-meta-cover">
+                                <BookCover book={book} />
+                            </div>
+                            <div className="reader-meta-divider" aria-hidden="true" />
+                            <div>
+                                <p className="reader-meta-title">{displayBookTitle}</p>
+                                {displayBookSubtitle && <p className="reader-meta-subtitle">{displayBookSubtitle}</p>}
+                            </div>
+                            <dl className="reader-meta-list">
+                                <div className="reader-meta-row">
+                                    <dt><strong>Date:</strong></dt>
+                                    <dd style={{ margin: 0 }}>{displayPubDate}</dd>
+                                </div>
+                                {(content?.page_start || content?.page_end) && (
+                                    <div className="reader-meta-row">
+                                        <dt><strong>Pages:</strong></dt>
+                                        <dd style={{ margin: 0 }}>{content.page_start ?? '—'}–{content.page_end ?? '—'}</dd>
+                                    </div>
+                                )}
+                                {metaBook?.volume_number && (
+                                    <div className="reader-meta-row">
+                                        <dt><strong>Volume:</strong></dt>
+                                        <dd style={{ margin: 0 }}>{metaBook.volume_number}</dd>
+                                    </div>
+                                )}
+                                {displayIsbn && (
+                                    <div className="reader-meta-row">
+                                        <dt><strong>ISBN:</strong></dt>
+                                        <dd style={{ margin: 0 }}>{displayIsbn}</dd>
+                                    </div>
+                                )}
+                                {displayDoi && (
+                                    <div className="reader-meta-row">
+                                        <dt><strong>DOI:</strong></dt>
+                                        <dd style={{ margin: 0 }}>
+                                            {displayDoiUrl ? <a href={displayDoiUrl} target="_blank" rel="noreferrer">{displayDoi}</a> : displayDoi}
+                                        </dd>
+                                    </div>
+                                )}
+                                <div className="reader-meta-row">
+                                    <dt><strong>License:</strong></dt>
+                                    <dd style={{ margin: 0 }}>{displayLicense}</dd>
+                                </div>
+                            </dl>
+                            <div className="reader-meta-publisher">
+                                <span>Published by</span>
+                                <div className="reader-meta-publisher-brand">
+                                    <picture>
+                                        <source srcSet={logoWebp} type="image/webp" />
+                                        <img src={logoFallback} alt="" width={28} height={28} loading="lazy" decoding="async" />
+                                    </picture>
+                                    <span>{displayImprint}</span>
+                                </div>
+                            </div>
+                        </aside>
+
+                        <div className="reader-stage-pane" ref={stageRef}>
+                            {activePane === 'preliminary' && reader?.book.preliminary_pages?.length ? (
+                                <PreliminaryPageViewer
+                                    pages={reader.book.preliminary_pages}
+                                    bookTitle={displayBookTitle}
+                                    authorLink={book.slug === 'sample-edited-volume-foundations-of-digital-research' ? {
+                                        name: 'Gouri Shankar Sharma',
+                                        institution: 'GNIOT Institute of Management Studies (GIMS), Greater Noida, Uttar Pradesh, India',
+                                        orcid: '0000-0002-7892-0013',
+                                    } : undefined}
+                                />
+                            ) : (
+                                <article className="reader-main">
+                                    {content ? (
+                                        <>
+                                            <div className="reader-section-toolbar">
+                                                <div className="reader-kicker-group">
+                                                    <span className="reader-kicker-label">
+                                                        {outlineLevel === 1
+                                                            ? `Chapter${content.chapter_number ? ` ${content.chapter_number}` : ''}`
+                                                            : `Section ${indexedContentTitle.prefix || ''}`}
+                                                    </span>
+                                                </div>
+                                                <div className="reader-toolbar-right">
+                                                    <span>{currentIndex + 1} of {nodes.length}</span>
+                                                    {contentLoading && <span role="status">Loading…</span>}
+                                                </div>
+                                            </div>
+                                            <HeadingTag
+                                                className={`reader-node-heading reader-node-heading--level-${outlineLevel}`}
+                                                style={headingStyle}
+                                                role={outlineLevel > 6 ? 'heading' : undefined}
+                                                aria-level={outlineLevel > 6 ? outlineLevel : undefined}
+                                            >{headingText}</HeadingTag>
+                                            {content.subtitle && <h3 className="reader-node-subtitle">{content.subtitle}</h3>}
+                                            {outlineLevel === 1 && (
+                                                <ReaderInlineAuthors
+                                                    key={content.id}
+                                                    contributors={content.authors}
+                                                    fallback={content.citation_author}
+                                                    onOpenAuthor={onOpenAuthor}
+                                                />
+                                            )}
+                                            <div className="reader-academic-actions">
+                                                {content.citation_pdf_url && (
+                                                    <a className="reader-action-pill reader-action-pill--primary" href={getAppPath(content.citation_pdf_url)}>
+                                                        <Download size={14} aria-hidden="true" />
+                                                        <span>Download PDF</span>
+                                                    </a>
+                                                )}
+                                                {content.chapter_document_url && (
+                                                    <a className="reader-action-pill" href={getAppPath(content.chapter_document_url)}>
+                                                        <Download size={14} aria-hidden="true" />
+                                                        <span>Download Word</span>
+                                                    </a>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    className="reader-action-pill"
+                                                    aria-expanded={citeOpen}
+                                                    onClick={() => setCiteOpen((open) => !open)}
+                                                >
+                                                    <Quote size={14} aria-hidden="true" />
+                                                    <span>Cite</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="reader-action-pill"
+                                                    onClick={handleShareChapter}
+                                                >
+                                                    <Share2 size={14} aria-hidden="true" />
+                                                    <span>{shareCopied ? 'Link copied' : 'Share'}</span>
+                                                </button>
+                                                {displayDoi && (
+                                                    displayDoiUrl ? (
+                                                        <a className="reader-action-doi" href={displayDoiUrl} target="_blank" rel="noreferrer">{displayDoi} ↗</a>
+                                                    ) : (
+                                                        <span className="reader-action-doi">{displayDoi}</span>
+                                                    )
+                                                )}
+                                            </div>
+                                            {citeOpen && (
+                                                <div className="reader-cite-box">
+                                                    <div className="reader-cite-head">
+                                                        <strong style={{ fontSize: 13 }}>Cite this publication</strong>
+                                                        <select
+                                                            aria-label="Citation style"
+                                                            value={citationStyle}
+                                                            onChange={(event) => setCitationStyle(event.target.value)}
+                                                        >
+                                                            {citationStylesList.map((style) => <option key={style} value={style}>{style}</option>)}
+                                                        </select>
+                                                    </div>
+                                                    <p className="reader-cite-text">{formatBookCitation(book, citationStyle)}</p>
+                                                    <CitationExportLinks book={book} />
+                                                </div>
+                                            )}
+                                            {outlineLevel === 1 && content.abstract && (
+                                                <section id="chapter-abstract" className="reader-abstract-section">
+                                                    <h3>Abstract</h3>
+                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.abstract }} />
+                                                </section>
+                                            )}
+                                            {outlineLevel === 1 && !!content.keywords.length && (
+                                                <div className="reader-keywords-row">
+                                                    <strong>Keywords:</strong>
+                                                    {content.keywords.map((kw) => (
+                                                        <span className="reader-keyword-chip" key={kw}>{kw}</span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            <div className={`reader-content reader-content--outline-level-${outlineLevel}`} dangerouslySetInnerHTML={{ __html: content.content_html ?? '' }} />
+                                            {activeTreeNode && activeTreeNode.children.length > 0 && (
+                                                <section className="reader-chapter-sections" aria-label="Sections in this chapter">
+                                                    <h3>{outlineLevel === 1 ? 'Sections in this chapter' : 'Subsections'}</h3>
+                                                    <ol className="reader-chapter-sections-list">
+                                                        {activeTreeNode.children.map((child) => {
+                                                            const childParts = splitIndexedTitle(child.title, child.index_number, child.depth);
+                                                            return (
+                                                                <li key={child.id}>
+                                                                    <button type="button" className="reader-chapter-section-link" onClick={() => selectNode(child.id)}>
+                                                                        {childParts.prefix && <span className="reader-chapter-section-num">{childParts.prefix}.</span>}
+                                                                        <span>{childParts.text}</span>
+                                                                        <ChevronRight size={14} aria-hidden="true" />
+                                                                    </button>
+                                                                </li>
+                                                            );
+                                                        })}
+                                                    </ol>
+                                                </section>
+                                            )}
+                                            {content.references_html && (
+                                                <section id="chapter-references" className="reader-references">
+                                                    <h2>References</h2>
+                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.references_html }} />
+                                                </section>
+                                            )}
+                                            {currentIndex === nodes.length - 1 && reader?.book.book_references && (
+                                                <section id="book-references" className="reader-references">
+                                                    <h2>Book-level References</h2>
+                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: reader.book.book_references }} />
+                                                </section>
+                                            )}
+                                            <nav className="reader-pagination" aria-label="Reader sections">
+                                                <button className="button-outline" disabled={currentIndex <= 0} onClick={() => selectNode(nodes[currentIndex - 1].id)}><ArrowLeft size={14} /> Previous</button>
+                                                <button className="button-primary" disabled={currentIndex < 0 || currentIndex >= nodes.length - 1} onClick={() => selectNode(nodes[currentIndex + 1].id)}>Next section <ArrowRight size={14} /></button>
+                                            </nav>
+                                        </>
+                                    ) : <div className="status-message">Loading section…</div>}
+                                </article>
+                            )}
+                        </div>
+
                         {!panelHidden ? (
                             <div className="reader-sidebar-shell">
-                                <aside className="reader-contents">
-                                    <div className="reader-sidebar-cover">
-                                        <BookCover book={book} />
-                                    </div>
+                                <aside className="reader-contents" aria-label="Book outline and contents">
                                     <div className="reader-contents-heading">
-                                        <h2>Table of Contents</h2>
+                                        <h2>Contents</h2>
                                         <button
                                             type="button"
                                             className="reader-toc-menu-btn"
@@ -3204,9 +3780,14 @@ function ReaderPage({
                                                 const fontSize = `${Math.max(10, 13 - ((nodeLevel - 1) * 0.45))}px`;
                                                 return (
                                                     <li className={`reader-toc-item--level-${nodeLevel}`} key={node.id} style={{ paddingLeft: `${Math.min((nodeLevel - 1) * 12, 48)}px` }}>
-                                                        <button className={`reader-toc-node--level-${nodeLevel}`} style={{ fontSize }} onClick={() => selectNode(node.id)}>
+                                                        <button
+                                                            className={`reader-toc-node--level-${nodeLevel}`}
+                                                            style={{ fontSize }}
+                                                            title={prefix ? `${nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`} ${text}` : text}
+                                                            onClick={() => selectNode(node.id)}
+                                                        >
                                                             {prefix && <span className="reader-toc-num">{nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`}</span>}
-                                                            <span>{text}</span>
+                                                            <span className="reader-toc-title">{text}</span>
                                                         </button>
                                                     </li>
                                                 );
@@ -3230,18 +3811,6 @@ function ReaderPage({
                                                 </ol>
                                             )}
                                             {renderContents(reader?.nodes ?? [])}
-                                            {activePane === 'chapter' && inlineHeadings.length > 0 && (
-                                                <section className="reader-inline-toc" aria-label="Headings in this section">
-                                                    <h3>In this section</h3>
-                                                    <ol className="reader-toc-list">
-                                                        {inlineHeadings.map((heading) => (
-                                                            <li className={`reader-inline-heading level-${heading.level}`} key={heading.id}>
-                                                                <button onClick={() => selectHeading(heading.id)}>{heading.title}</button>
-                                                            </li>
-                                                        ))}
-                                                    </ol>
-                                                </section>
-                                            )}
                                         </>
                                     )}
                                 </aside>
@@ -3258,76 +3827,6 @@ function ReaderPage({
                                 <span>Contents</span>
                             </button>
                         )}
-
-                        <div className="reader-stage-pane">
-                            {activePane === 'preliminary' && reader?.book.preliminary_pages?.length ? (
-                                <PreliminaryPageViewer
-                                    pages={reader.book.preliminary_pages}
-                                    bookTitle={book.title}
-                                    authorLink={book.slug === 'sample-edited-volume-foundations-of-digital-research' ? {
-                                        name: 'Gouri Shankar Sharma',
-                                        institution: 'GNIOT Institute of Management Studies (GIMS), Greater Noida, Uttar Pradesh, India',
-                                        orcid: '0000-0002-7892-0013',
-                                    } : undefined}
-                                />
-                            ) : (
-                                <article className="reader-main">
-                                    {content ? (
-                                        <>
-                                            <div className="reader-section-toolbar">
-                                                <span>{currentIndex + 1} of {nodes.length}</span>
-                                                {contentLoading && <span role="status">Loading selected section…</span>}
-                                                <button className="button-outline" onClick={toggleBookmark}>{bookmarks.includes(content.id) ? <Check size={14} /> : <Bookmark size={14} />}{bookmarks.includes(content.id) ? 'Bookmarked' : 'Bookmark section'}</button>
-                                            </div>
-                                            <HeadingTag
-                                                className={`reader-node-heading reader-node-heading--level-${outlineLevel}`}
-                                                style={headingStyle}
-                                                role={outlineLevel > 6 ? 'heading' : undefined}
-                                                aria-level={outlineLevel > 6 ? outlineLevel : undefined}
-                                            >{headingText}</HeadingTag>
-                                            {content.subtitle && <h3 className="reader-node-subtitle">{content.subtitle}</h3>}
-                                            {!!content.authors.length && (
-                                                <div className="reader-authors-block">
-                                                    <p><strong>{book.book_type === 'edited' ? 'Chapter Authors:' : 'Authors:'}</strong> {renderContributorNames(content.authors, '', true)}</p>
-                                                    <ContributorProfiles heading={book.book_type === 'edited' ? 'Chapter Author Details' : 'Author Details'} contributors={content.authors} />
-                                                </div>
-                                            )}
-                                            {(content.page_start || content.page_end) && <p className="reader-page-range">Pages {content.page_start ?? '—'}–{content.page_end ?? '—'}</p>}
-                                            {content.abstract && (
-                                                <section>
-                                                    <h3>Abstract</h3>
-                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.abstract }} />
-                                                </section>
-                                            )}
-                                            {!!content.keywords.length && <p><strong>Keywords:</strong> {content.keywords.join(', ')}</p>}
-                                            {content.chapter_document_url && (
-                                                <a className="reader-document-download" href={getAppPath(content.chapter_document_url)}>
-                                                    Download {content.chapter_document_name || 'chapter document'}
-                                                </a>
-                                            )}
-                                            {content.citation_pdf_url && <a className="reader-document-download" href={getAppPath(content.citation_pdf_url)}>Download chapter PDF</a>}
-                                            <div className={`reader-content reader-content--outline-level-${outlineLevel}`} dangerouslySetInnerHTML={{ __html: content.content_html ?? '' }} />
-                                            {content.references_html && (
-                                                <section id="chapter-references" className="reader-references">
-                                                    <h2>References</h2>
-                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.references_html }} />
-                                                </section>
-                                            )}
-                                            {currentIndex === nodes.length - 1 && reader?.book.book_references && (
-                                                <section id="book-references" className="reader-references">
-                                                    <h2>Book-level References</h2>
-                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: reader.book.book_references }} />
-                                                </section>
-                                            )}
-                                            <nav className="reader-pagination" aria-label="Reader sections">
-                                                <button className="button-outline" disabled={currentIndex <= 0} onClick={() => selectNode(nodes[currentIndex - 1].id)}><ArrowLeft size={14} /> Previous</button>
-                                                <button className="button-primary" disabled={currentIndex < 0 || currentIndex >= nodes.length - 1} onClick={() => selectNode(nodes[currentIndex + 1].id)}>Next section <ArrowRight size={14} /></button>
-                                            </nav>
-                                        </>
-                                    ) : <div className="status-message">Loading section…</div>}
-                                </article>
-                            )}
-                        </div>
                     </div>
                 )}
             </section>

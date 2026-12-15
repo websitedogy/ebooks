@@ -28,6 +28,57 @@ type TableDialogData = { tableNumber: string; title: string; rows: string; colum
 type MathDialogData = { mathml: string };
 type FootnoteDialogData = { note: string };
 
+/**
+ * Normalizes HTML pasted from Word, Google Docs, or web pages so it saves cleanly
+ * and renders in uniform scholarly typography on the frontend.
+ */
+function normalizePastedContent(root: HTMLElement, isOutlineContent: boolean): void {
+    const doc = root.ownerDocument;
+    const stripStyleProps = ['font-family', 'font-size', 'line-height', 'color', 'background', 'background-color', 'margin', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'padding', 'padding-left'];
+
+    root.querySelectorAll<HTMLElement>('[style]').forEach((el) => {
+        stripStyleProps.forEach((prop) => el.style.removeProperty(prop));
+        const remaining = el.getAttribute('style')?.trim() ?? '';
+        if (!remaining) el.removeAttribute('style');
+    });
+
+    root.querySelectorAll<HTMLElement>('span').forEach((span) => {
+        if (span.attributes.length === 0) {
+            span.replaceWith(...Array.from(span.childNodes));
+        }
+    });
+
+    root.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+        if (!img.getAttribute('alt')?.trim()) {
+            img.setAttribute('alt', img.getAttribute('title')?.trim() || 'Book illustration');
+        }
+    });
+
+    if (isOutlineContent) {
+        root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
+            const p = doc.createElement('p');
+            const strong = doc.createElement('strong');
+            strong.append(...Array.from(heading.childNodes));
+            p.append(strong);
+            heading.replaceWith(p);
+        });
+        return;
+    }
+
+    let previousLevel = 1;
+    Array.from(root.querySelectorAll('h1, h2, h3, h4, h5, h6')).forEach((heading) => {
+        const rawLevel = Number(heading.tagName.slice(1));
+        const clamped = Math.min(4, Math.max(2, rawLevel));
+        const normalizedLevel = Math.min(clamped, previousLevel + 1);
+        previousLevel = normalizedLevel;
+        if (rawLevel !== normalizedLevel) {
+            const replacement = doc.createElement(`h${normalizedLevel}`);
+            replacement.append(...Array.from(heading.childNodes));
+            heading.replaceWith(replacement);
+        }
+    });
+}
+
 function initializeEditor(textarea: HTMLTextAreaElement): void {
     if (textarea.id && tinymce.get(textarea.id)) return;
 
@@ -311,6 +362,11 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
                 }),
             });
 
+            editor.on('PastePostProcess', (event: { node?: HTMLElement }) => {
+                if (event.node) {
+                    normalizePastedContent(event.node, textarea.hasAttribute('data-outline-content'));
+                }
+            });
             editor.on('input change undo redo SetContent NodeChange', () => editor.save());
             editor.on('input change undo redo', () => {
                 textarea.dispatchEvent(new Event('rasa:editor-dirty', { bubbles: true }));

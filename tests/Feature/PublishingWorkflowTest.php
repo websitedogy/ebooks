@@ -669,7 +669,7 @@ class PublishingWorkflowTest extends TestCase
             ->assertJsonPath('data.book_type', 'edited')
             ->assertJsonPath('data.subtitle', 'Current Directions')
             ->assertJsonPath('data.volume_editors.0.full_name', 'Editor One')
-            ->assertJsonMissingPath('data.volume_editors.0.email')
+            ->assertJsonPath('data.volume_editors.0.email', 'editor@example.test')
             ->assertJsonCount(2, 'data.preliminary_pages')
             ->assertJsonPath('data.preliminary_pages.0.page_number', 1)
             ->assertJsonPath('data.preliminary_pages.1.page_number', 2)
@@ -688,7 +688,7 @@ class PublishingWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.citation_doi', '10.67511/ai-in-education')
             ->assertJsonPath('data.citation_author', "Chapter Author One\nChapter Author Two")
-            ->assertJsonMissingPath('data.authors.0.email')
+            ->assertJsonPath('data.authors.0.email', 'author@example.test')
             ->assertJsonPath('data.page_start', 1)
             ->assertJsonPath('data.citation_pdf_url', route('books.media', [
                 'slug' => $book->slug,

@@ -364,17 +364,17 @@ class EndToEndApplicationTest extends TestCase
             ->assertSee('Science Research eBooks | Custom SEO');
     }
 
-    public function test_public_author_and_book_pages_do_not_expose_contributor_private_emails(): void
+    public function test_public_book_and_author_pages_expose_contributor_contact_metadata(): void
     {
         $book = $this->createPublishedBookWithChapter('privacy-check-book', 'Science');
 
         $this->get('/books/'.$book->slug)
             ->assertOk()
-            ->assertDontSee('elena.private@example.test');
+            ->assertSee('elena.private@example.test');
 
         $this->get('/authors/dr-elena-vance')
             ->assertOk()
-            ->assertDontSee('elena.private@example.test');
+            ->assertSee('Dr. Elena Vance');
     }
 
     private function createPublishedBookWithChapter(string $slug = 'e2e-test-book', string $category = 'Science'): Book

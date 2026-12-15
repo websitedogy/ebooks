@@ -57,6 +57,7 @@ class BookContributor extends Model
             'city',
             'state',
             'country',
+            'email',
             'biography',
             'corresponding_author',
         ]);

@@ -26,6 +26,7 @@
                     <img src="{{ asset('downloads/logo.png') }}" alt="RASA Ebooks" width="76" height="76" fetchpriority="high" decoding="async">
                 </picture>
             </span>
+            <span class="brand-wordmark"><strong>RASA Ebooks</strong><small>OPEN ACCESS PUBLISHING</small></span>
         </a>
         <nav class="main-nav" aria-label="Main navigation">
             <a class="nav-link" href="{{ url('/') }}">Home</a>
@@ -44,10 +45,17 @@
     @if ($ssrPage === 'home')
         <section class="hero">
             <div class="hero-inner">
+                <div class="hero-emblem" aria-hidden="true">
+                    <div class="hero-emblem-frame">
+                        <span>RASA</span>
+                        <strong>Open-Access Ebooks</strong>
+                        <small>Academic Publishing</small>
+                    </div>
+                </div>
                 <div class="hero-copy-block">
-                    <div class="hero-eyebrow">A library without walls</div>
-                    <h1>RASA Ebooks: Global Open-Access Academic Publishing</h1>
-                    <p class="hero-copy">Peer-reviewed academic books, monographs, and edited volumes. 100% Open Access—free to read, download, and cite worldwide.</p>
+                    <div class="hero-eyebrow">Refined Scholarship · Global Access</div>
+                    <h1>RASA Ebooks</h1>
+                    <p class="hero-copy">An open-access academic publishing platform for peer-reviewed books, monographs, and edited volumes. Free to read, download, and cite worldwide.</p>
                 </div>
             </div>
         </section>
