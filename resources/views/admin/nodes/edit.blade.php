@@ -76,7 +76,7 @@
                 @endif
             @endif
 
-            <details class="optional-fields-group" @if($hasOptionalNodeErrors || $pdfMedia || $documentMedia || $node->citation_pdf_url) open @endif>
+            <details class="optional-fields-group" @if($hasOptionalNodeErrors || $pdfMedia || $documentMedia || $node->citation_pdf_url || filled($node->abstract)) open @endif>
                 <summary>Optional Settings &amp; Files (Subtitle, URL Slug, Pages, Date, Abstract, Tags, PDF / Word Upload)</summary>
                 <div style="margin-top:14px;display:grid;gap:14px">
                     <div class="row">
@@ -108,7 +108,7 @@
 
                         <div>
                             <label for="chapter-abstract">Abstract <span class="field-optional">(Optional)</span></label>
-                            <textarea id="chapter-abstract" name="abstract" rows="3" maxlength="20000">{{ old('abstract', $node->abstract) }}</textarea>
+                            <textarea id="chapter-abstract" name="abstract" rows="8" data-rich-text-editor data-image-upload-url="{{ route('admin.books.editor-images.store', $book) }}">{{ old('abstract', $node->abstract) }}</textarea>
                         </div>
 
                         <div>

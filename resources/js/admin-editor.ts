@@ -34,6 +34,8 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
     const blockFormats = textarea.hasAttribute('data-outline-content')
         ? 'Paragraph=p; Quote=blockquote; Code Block=pre'
         : 'Paragraph=p; Heading 1 (H2)=h2; Heading 2 (H3)=h3; Heading 3 (H4)=h4; Quote=blockquote; Code Block=pre';
+    const editorHeight = textarea.id === 'chapter-abstract' ? 300 : 460;
+    const minEditorHeight = textarea.id === 'chapter-abstract' ? 220 : 320;
 
     void tinymce.init({
         target: textarea,
@@ -41,8 +43,8 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
         menubar: 'file edit view insert format tools table',
         branding: false,
         promotion: false,
-        height: 460,
-        min_height: 320,
+        height: editorHeight,
+        min_height: minEditorHeight,
         resize: true,
         plugins: 'advlist autolink charmap code codesample directionality fullscreen image insertdatetime link lists nonbreaking pagebreak preview searchreplace table visualblocks wordcount',
         toolbar: 'undo redo | blocks fontfamily fontsize lineheight | bold italic underline strikethrough subscript superscript | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr charmap | link image table | academicfigure academictable mathml footnote | searchreplace preview fullscreen code | removeformat',
@@ -330,7 +332,7 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
 
 function initializeAdminEditors(): void {
     document.querySelectorAll<HTMLTextAreaElement>('[data-rich-text-editor]').forEach((textarea) => {
-        const collapsedEditorDetails = textarea.closest<HTMLDetailsElement>('details.chapter-row-details');
+        const collapsedEditorDetails = textarea.closest<HTMLDetailsElement>('details');
         if (collapsedEditorDetails && !collapsedEditorDetails.open) {
             collapsedEditorDetails.addEventListener('toggle', () => {
                 if (collapsedEditorDetails.open) initializeEditor(textarea);

@@ -3293,7 +3293,12 @@ function ReaderPage({
                                                 </div>
                                             )}
                                             {(content.page_start || content.page_end) && <p className="reader-page-range">Pages {content.page_start ?? '—'}–{content.page_end ?? '—'}</p>}
-                                            {content.abstract && <section><h3>Abstract</h3><p>{content.abstract}</p></section>}
+                                            {content.abstract && (
+                                                <section>
+                                                    <h3>Abstract</h3>
+                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.abstract }} />
+                                                </section>
+                                            )}
                                             {!!content.keywords.length && <p><strong>Keywords:</strong> {content.keywords.join(', ')}</p>}
                                             {content.chapter_document_url && (
                                                 <a className="reader-document-download" href={getAppPath(content.chapter_document_url)}>

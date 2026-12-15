@@ -723,7 +723,7 @@ class PublishingController extends Controller
             'slug' => ['nullable', 'string', 'alpha_dash', 'max:255', Rule::unique('book_nodes', 'slug')->where(fn ($query) => $query->where('book_id', $book->id))],
             'chapter_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'content_html' => ['nullable', 'string', 'max:200000'],
-            'abstract' => ['nullable', 'string', 'max:20000'],
+            'abstract' => ['nullable', 'string', 'max:100000'],
             'keywords' => ['nullable', 'array', 'max:100'],
             'keywords.*' => ['required', 'string', 'max:100'],
             'page_start' => ['nullable', 'integer', 'min:1'],
@@ -769,7 +769,7 @@ class PublishingController extends Controller
             'subtitle' => $validated['subtitle'] ?? null,
             'page_start' => $validated['page_start'] ?? null,
             'page_end' => $validated['page_end'] ?? null,
-            'abstract' => $depth === 1 ? ($validated['abstract'] ?? null) : null,
+            'abstract' => $depth === 1 ? $this->sanitizeOptionalRichHtml($validated['abstract'] ?? null) : null,
             'keywords' => $depth === 1 ? ($validated['keywords'] ?? []) : null,
             'citation_author' => $chapterAuthors !== []
                 ? implode("\n", collect($chapterAuthors)->sortBy('contributor_order')->pluck('full_name')->all())
@@ -822,7 +822,7 @@ class PublishingController extends Controller
             'chapter_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'content_html' => ['nullable', 'string', 'max:200000'],
             'references_html' => ['nullable', 'string', 'max:100000'],
-            'abstract' => ['nullable', 'string', 'max:20000'],
+            'abstract' => ['nullable', 'string', 'max:100000'],
             'keywords' => ['nullable', 'array', 'max:100'],
             'keywords.*' => ['required', 'string', 'max:100'],
             'page_start' => ['nullable', 'integer', 'min:1'],
@@ -868,7 +868,7 @@ class PublishingController extends Controller
             'subtitle' => $validated['subtitle'] ?? null,
             'page_start' => $validated['page_start'] ?? null,
             'page_end' => $validated['page_end'] ?? null,
-            'abstract' => $node->depth === 1 ? ($validated['abstract'] ?? null) : null,
+            'abstract' => $node->depth === 1 ? $this->sanitizeOptionalRichHtml($validated['abstract'] ?? null) : null,
             'keywords' => $node->depth === 1 ? ($validated['keywords'] ?? []) : null,
             'citation_author' => $isEditedChapter
                 ? implode("\n", collect($chapterAuthors)->sortBy('contributor_order')->pluck('full_name')->all())
@@ -1393,5 +1393,21 @@ class PublishingController extends Controller
         }
 
         return $ids;
+    }
+
+    private function sanitizeOptionalRichHtml(?string $html): ?string
+    {
+        $trimmed = trim((string) $html);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $sanitized = trim(app(BookHtmlSanitizer::class)->sanitize($trimmed));
+        $plainText = trim(str_replace("\xc2\xa0", ' ', html_entity_decode(strip_tags($sanitized), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        if ($plainText === '' && ! preg_match('/<(?:img|math|table|hr)\b/i', $sanitized)) {
+            return null;
+        }
+
+        return $sanitized;
     }
 }

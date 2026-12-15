@@ -41,11 +41,14 @@ class SecurityAndEdgeCasesTest extends TestCase
         $this->actingAs($admin)->post(route('admin.nodes.store', $book), [
             'title' => 'Chapter Clean',
             'content_html' => '<h2>Intro</h2><p>Text<script>alert(1)</script></p>',
+            'abstract' => '<p><strong>Key</strong> insight<script>alert(3)</script></p>',
             'references_html' => '<p>Ref <a href="javascript:alert(9)">link</a></p>',
         ])->assertRedirect();
 
         $node = $book->nodes()->firstOrFail();
         $this->assertStringNotContainsString('<script', (string) $node->content_html);
+        $this->assertStringNotContainsString('<script', (string) $node->abstract);
+        $this->assertStringContainsString('<strong>Key</strong>', (string) $node->abstract);
         $this->assertStringNotContainsString('javascript:', (string) $node->references_html);
     }
 

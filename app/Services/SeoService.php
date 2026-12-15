@@ -502,7 +502,14 @@ class SeoService
                         ],
                     ];
                     if (! empty($node['abstract'])) {
-                        $chapterSchema['abstract'] = trim((string) $node['abstract']);
+                        $cleanAbstract = trim((string) preg_replace(
+                            '/\s+/',
+                            ' ',
+                            html_entity_decode(strip_tags((string) $node['abstract']), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                        ));
+                        if ($cleanAbstract !== '') {
+                            $chapterSchema['abstract'] = $cleanAbstract;
+                        }
                     }
                     if (! empty($node['page_start'])) {
                         $chapterSchema['pageStart'] = (int) $node['page_start'];

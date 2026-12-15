@@ -136,7 +136,7 @@
 
                         <div style="margin-top:12px">
                             <label for="chapter-abstract">Abstract <span class="field-optional">(Optional)</span></label>
-                            <textarea id="chapter-abstract" name="abstract" rows="3" maxlength="20000" placeholder="Short summary">{{ old('abstract') }}</textarea>
+                            <textarea id="chapter-abstract" name="abstract" rows="8" data-rich-text-editor data-image-upload-url="{{ route('admin.books.editor-images.store', $book) }}" placeholder="Short summary">{{ old('abstract') }}</textarea>
                         </div>
 
                         <div style="margin-top:12px">
