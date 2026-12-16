@@ -4,6 +4,7 @@ import {
     ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
     ChevronUp, Download, Globe2, House, Mail, MapPin, Menu, Phone, Quote, Search, Share2, X,
 } from 'lucide-react';
+import { GrandOpening, shouldShowGrandOpening } from './components/GrandOpening';
 import './bootstrap';
 
 type Contributor = {
@@ -613,6 +614,7 @@ function App() {
     const [googlePromptOpen, setGooglePromptOpen] = useState(false);
     const [googleBusy, setGoogleBusy] = useState(false);
     const [googleNotice, setGoogleNotice] = useState('');
+    const [showGrandOpening, setShowGrandOpening] = useState<boolean>(() => initialPage === 'home' && shouldShowGrandOpening());
 
     useEffect(() => {
         if (initialAuthState.status) {
@@ -1394,6 +1396,13 @@ function App() {
                 </aside>
             )}
             {toast && <div className="toast" role="status">{toast}</div>}
+            {showGrandOpening && page === 'home' && (
+                <GrandOpening
+                    logoWebp={window.rasaAssetUrls?.logoWebp ?? '/downloads/logo.webp'}
+                    logoFallback={window.rasaAssetUrls?.logoFallback ?? '/downloads/logo.png'}
+                    onComplete={() => setShowGrandOpening(false)}
+                />
+            )}
         </>
     );
 }
