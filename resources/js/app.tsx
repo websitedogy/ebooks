@@ -2882,7 +2882,7 @@ function DetailPage({
                 <div className="detail-cover"><BookCover book={book} width={205} height={290} priority /></div>
                 <div className="detail-copy">
                     <div className="eyebrow">{book.content_type} · <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></div>
-                    <p className="detail-lead">{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}, published by ${book.imprint_name || book.publisher_name}.`}</p>
+                    <p className="detail-lead">{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}.`}</p>
                     {(people.length > 0 || book.author) && (
                         <div className="detail-copy-authors">
                             <span className="detail-copy-authors-label">{peopleLabel}</span>
@@ -2914,7 +2914,7 @@ function DetailPage({
                     ))}
                 </div>
                 <div className="detail-tab-panel" id="book-tab-panel" role="tabpanel" aria-labelledby={`book-tab-${activeTab.toLowerCase()}`}>
-                    {activeTab === 'Overview' && <><h2>About this book</h2><p>{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}, published by ${book.publisher_name}.`}</p>{(book.description ?? '').trim().length >= 300 && <AdSenseUnit placement="detail_in_content" />}<p><strong>Subject:</strong> <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></p><p><strong>Publisher:</strong> {book.publisher_name}</p><p><strong>Imprint:</strong> {book.imprint_name}</p><p><strong>Country:</strong> {book.country}</p><p><strong>License:</strong> {book.license}</p><p><strong>Publisher website:</strong> <a href={book.publisher_website} target="_blank" rel="noreferrer">{book.publisher_website}</a></p>
+                    {activeTab === 'Overview' && <><h2>About this book</h2><p>{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}.`}</p>{(book.description ?? '').trim().length >= 300 && <AdSenseUnit placement="detail_in_content" />}<p><strong>Subject:</strong> <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></p><p><strong>Publisher:</strong> {book.publisher_name}</p><p><strong>Imprint:</strong> {book.imprint_name}</p><p><strong>Country:</strong> {book.country}</p><p><strong>License:</strong> {book.license}</p><p><strong>Publisher website:</strong> <a href={book.publisher_website} target="_blank" rel="noreferrer">{book.publisher_website}</a></p>
                         {book.book_type === 'edited' ? (
                             <>
                                 <ContributorProfiles heading="Volume Editors" contributors={book.volume_editors ?? []} onOpenAuthor={onOpenAuthor} />
