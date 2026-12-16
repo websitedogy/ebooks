@@ -331,6 +331,7 @@ class BookExportService
             .'@page{margin:22mm 18mm}body{font-family:"DejaVu Sans",sans-serif;font-size:11pt;line-height:1.55;color:#17233a}'
             .'h1{font-size:24pt;margin:0 0 8mm}.book-node-heading--level-1{font-size:21pt;margin:8mm 0 4mm}.book-node-heading--level-2{font-size:17pt;margin:6mm 0 3mm 24px}.book-node-heading--level-3{font-size:15pt;margin:5mm 0 2mm 48px}.book-node-heading--level-4{font-size:13pt;margin:4mm 0 2mm 72px}.book-node-heading--level-5{font-size:12pt;margin:3mm 0 2mm 96px}'
             .'p{margin:0 0 4mm}img{max-width:100%;height:auto}table{width:100%;border-collapse:collapse}'
+            .'.chapter-references p,.chapter-references li,#book-references p,#book-references li{padding-left:24pt;text-indent:-24pt;text-align:left;margin:0 0 3.5mm}.chapter-references ul,.chapter-references ol,#book-references ul,#book-references ol{list-style:none;padding-left:0;margin:0}'
             .'th,td{border:1px solid #8792a3;padding:4px;text-align:left}a{color:#174a78}'
             .'</style></head><body><header><p>'.e($metadata['imprint_name']).' · '.e($metadata['publisher_name']).'</p>'
             .'<h1>'.e($book->title).'</h1><p>'.e($book->author).' · '.e((string) $book->published_year).'</p>'
@@ -414,7 +415,7 @@ class BookExportService
 
     private function epubStylesheet(): string
     {
-        return 'body{font-family:serif;line-height:1.7;margin:5%}h1,h2,h3,h4,h5,h6{line-height:1.25}.book-node-heading--level-1{font-size:1.75em;margin-left:0}.book-node-heading--level-2{font-size:1.4em;margin-left:24px}.book-node-heading--level-3{font-size:1.2em;margin-left:48px}.book-node-heading--level-4{font-size:1.05em;margin-left:72px}.book-node-heading--level-5{font-size:1em;margin-left:96px}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid;padding:.3em}';
+        return 'body{font-family:serif;line-height:1.7;margin:5%}h1,h2,h3,h4,h5,h6{line-height:1.25}.book-node-heading--level-1{font-size:1.75em;margin-left:0}.book-node-heading--level-2{font-size:1.4em;margin-left:24px}.book-node-heading--level-3{font-size:1.2em;margin-left:48px}.book-node-heading--level-4{font-size:1.05em;margin-left:72px}.book-node-heading--level-5{font-size:1em;margin-left:96px}.chapter-references p,.chapter-references li,#book-references p,#book-references li{padding-left:2em;text-indent:-2em;text-align:left;margin:0 0 .9em}.chapter-references ul,.chapter-references ol,#book-references ul,#book-references ol{list-style:none;padding-left:0;margin:0}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid;padding:.3em}';
     }
 
     /**

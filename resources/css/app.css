@@ -506,7 +506,18 @@ a { color: inherit; text-decoration: none; }
 .reader-inline-heading.level-3 { padding-left: 12px; }
 .reader-inline-heading.level-4 { padding-left: 24px; }
 .reader-references { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
-.reader-references > h2 { margin: 0 0 12px; color: var(--navy); font: 26px/1.2 var(--serif); }
+.reader-references > h2 { margin: 0 0 16px; color: var(--navy); font: 600 24px/1.25 var(--font-display); }
+.reader-references--apa7 .reader-content { text-align: left; }
+.reader-references--apa7 .reader-content ul,
+.reader-references--apa7 .reader-content ol { list-style: none; margin: 0; padding-left: 0; }
+.reader-references--apa7 .reader-content p,
+.reader-references--apa7 .reader-content li,
+.reader-references--apa7 .reader-content .apa7-ref-entry { padding-left: 2.25em; text-indent: -2.25em; margin: 0 0 1em; line-height: 1.78; text-align: left; }
+.reader-references--apa7 .reader-content p:last-child,
+.reader-references--apa7 .reader-content li:last-child,
+.reader-references--apa7 .reader-content .apa7-ref-entry:last-child { margin-bottom: 0; }
+.reader-references--apa7 .reader-content a { color: #8a682e; text-decoration: none; overflow-wrap: anywhere; }
+.reader-references--apa7 .reader-content a:hover { text-decoration: underline; }
 .reader-main { width: min(100%, 210mm); min-width: 0; min-height: 297mm; margin: 0 auto; padding: clamp(28px, 5vw, 72px); border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 14px rgba(18, 41, 70, 0.08); }
 .reader-section-toolbar { margin-bottom: 22px; color: #7c8794; font-size: 11px; }
 .reader-section-toolbar .button-outline { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
@@ -858,6 +869,9 @@ a.contact-channel:hover { border-color: #d3bd8e; background: #fcfaf6; }
     .reader-main { width: 100%; min-height: auto; padding: 8px 2px 32px; }
     .reader-main > .reader-node-heading--level-1 { font-size: 28px; }
     .reader-content { font-size: 16px; }
+    .reader-references--apa7 .reader-content p,
+    .reader-references--apa7 .reader-content li,
+    .reader-references--apa7 .reader-content .apa7-ref-entry { padding-left: 1.5em; text-indent: -1.5em; }
     .reader-toolbar { align-items: flex-start; }
     .reader-pagination { align-items: stretch; }
     .reader-pagination button { justify-content: center; padding: 0 10px; }

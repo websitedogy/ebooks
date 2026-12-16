@@ -2442,6 +2442,140 @@ function affiliationCode(index: number): string {
     return String(index + 1);
 }
 
+function linkifyReferenceTextNodes(root: HTMLElement): void {
+    const doc = root.ownerDocument;
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes: Text[] = [];
+    let current = walker.nextNode();
+    while (current) {
+        if (current.parentElement && !current.parentElement.closest('a, code, pre')) {
+            textNodes.push(current as Text);
+        }
+        current = walker.nextNode();
+    }
+
+    const pattern = /(https?:\/\/[^\s<>"')]+|\bdoi:\s*10\.\d{4,9}\/[^\s<>"')]+)/gi;
+    textNodes.forEach((textNode) => {
+        const value = textNode.nodeValue ?? '';
+        pattern.lastIndex = 0;
+        if (!pattern.test(value)) return;
+        pattern.lastIndex = 0;
+        const fragment = doc.createDocumentFragment();
+        let lastIndex = 0;
+        let match = pattern.exec(value);
+        while (match) {
+            if (match.index > lastIndex) {
+                fragment.append(doc.createTextNode(value.slice(lastIndex, match.index)));
+            }
+            const rawToken = match[0];
+            const trailingMatch = rawToken.match(/[.,;:]+$/);
+            const trailing = trailingMatch ? trailingMatch[0] : '';
+            const cleanToken = trailing ? rawToken.slice(0, -trailing.length) : rawToken;
+            const href = /^doi:\s*/i.test(cleanToken)
+                ? `https://doi.org/${cleanToken.replace(/^doi:\s*/i, '')}`
+                : cleanToken;
+            const anchor = doc.createElement('a');
+            anchor.href = href;
+            anchor.target = '_blank';
+            anchor.rel = 'noopener noreferrer';
+            anchor.textContent = href;
+            fragment.append(anchor);
+            if (trailing) fragment.append(doc.createTextNode(trailing));
+            lastIndex = match.index + rawToken.length;
+            match = pattern.exec(value);
+        }
+        if (lastIndex < value.length) {
+            fragment.append(doc.createTextNode(value.slice(lastIndex)));
+        }
+        textNode.replaceWith(fragment);
+    });
+}
+
+function trimLeadingReferenceNoise(entry: HTMLElement): void {
+    const walker = entry.ownerDocument.createTreeWalker(entry, NodeFilter.SHOW_TEXT);
+    const firstText = walker.nextNode() as Text | null;
+    if (firstText?.nodeValue) {
+        let cleaned = firstText.nodeValue.replace(/^[\s\u00a0]+/, '');
+        cleaned = cleaned.replace(/^(?:\[\d+\]|\d{1,3}[.)])[\s\u00a0]+(?=[A-Z][A-Za-z'’-]+,\s)/, '');
+        firstText.nodeValue = cleaned;
+    }
+    const textNodes: Text[] = [];
+    const reverseWalker = entry.ownerDocument.createTreeWalker(entry, NodeFilter.SHOW_TEXT);
+    let node = reverseWalker.nextNode();
+    while (node) {
+        textNodes.push(node as Text);
+        node = reverseWalker.nextNode();
+    }
+    const lastText = textNodes[textNodes.length - 1];
+    if (lastText?.nodeValue) {
+        lastText.nodeValue = lastText.nodeValue.replace(/[\s\u00a0]+$/, '');
+    }
+}
+
+function formatApa7ReferencesHtml(rawHtml: string): string {
+    if (!rawHtml.trim() || typeof DOMParser === 'undefined') return rawHtml;
+    const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+    const output = doc.createElement('div');
+
+    const pushEntryNodes = (nodes: Node[]) => {
+        if (!nodes.length) return;
+        const p = doc.createElement('p');
+        p.className = 'apa7-ref-entry';
+        nodes.forEach((n) => p.append(n.cloneNode(true)));
+        trimLeadingReferenceNoise(p);
+        if ((p.textContent ?? '').replace(/[\s\u00a0]/g, '') === '' && !p.querySelector('img')) return;
+        linkifyReferenceTextNodes(p);
+        output.append(p);
+    };
+
+    const splitOnLineBreaks = (container: HTMLElement) => {
+        let bucket: Node[] = [];
+        Array.from(container.childNodes).forEach((child) => {
+            if (child.nodeType === Node.ELEMENT_NODE && (child as Element).tagName === 'BR') {
+                pushEntryNodes(bucket);
+                bucket = [];
+            } else {
+                bucket.push(child);
+            }
+        });
+        pushEntryNodes(bucket);
+    };
+
+    let inlineBucket: Node[] = [];
+    Array.from(doc.body.childNodes).forEach((child) => {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+            const el = child as HTMLElement;
+            if (/^H[1-6]$/.test(el.tagName)) {
+                pushEntryNodes(inlineBucket);
+                inlineBucket = [];
+                output.append(el.cloneNode(true));
+                return;
+            }
+            if (el.tagName === 'UL' || el.tagName === 'OL') {
+                pushEntryNodes(inlineBucket);
+                inlineBucket = [];
+                Array.from(el.querySelectorAll(':scope > li')).forEach((li) => splitOnLineBreaks(li as HTMLElement));
+                return;
+            }
+            if (el.tagName === 'P' || el.tagName === 'DIV' || el.tagName === 'BLOCKQUOTE') {
+                pushEntryNodes(inlineBucket);
+                inlineBucket = [];
+                splitOnLineBreaks(el);
+                return;
+            }
+            if (el.tagName === 'BR') {
+                pushEntryNodes(inlineBucket);
+                inlineBucket = [];
+                return;
+            }
+        }
+        inlineBucket.push(child);
+    });
+    pushEntryNodes(inlineBucket);
+
+    return output.innerHTML || rawHtml;
+}
+
 function ContributorProfiles({ heading, contributors, onOpenAuthor }: { heading: string; contributors: Contributor[]; onOpenAuthor?: (slug: string) => void }) {
     if (!contributors.length) return null;
 
@@ -3223,6 +3357,15 @@ function ReaderPage({
         return headings;
     }, [content, currentIndex, nodes.length, reader?.book.book_references]);
 
+    const formattedChapterReferencesHtml = useMemo(
+        () => (content?.references_html ? formatApa7ReferencesHtml(content.references_html) : ''),
+        [content?.references_html],
+    );
+    const formattedBookReferencesHtml = useMemo(
+        () => (reader?.book.book_references ? formatApa7ReferencesHtml(reader.book.book_references) : ''),
+        [reader?.book.book_references],
+    );
+
     useEffect(() => {
         setCiteOpen(false);
         setShareCopied(false);
@@ -3785,16 +3928,16 @@ function ReaderPage({
                                                 </div>
                                             )}
                                             <div className={`reader-content reader-content--outline-level-${outlineLevel}`} dangerouslySetInnerHTML={{ __html: content.content_html ?? '' }} />
-                                            {content.references_html && (
-                                                <section id="chapter-references" className="reader-references">
+                                            {formattedChapterReferencesHtml && (
+                                                <section id="chapter-references" className="reader-references reader-references--apa7">
                                                     <h2>References</h2>
-                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.references_html }} />
+                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: formattedChapterReferencesHtml }} />
                                                 </section>
                                             )}
-                                            {currentIndex === nodes.length - 1 && reader?.book.book_references && (
-                                                <section id="book-references" className="reader-references">
+                                            {currentIndex === nodes.length - 1 && formattedBookReferencesHtml && (
+                                                <section id="book-references" className="reader-references reader-references--apa7">
                                                     <h2>Book-level References</h2>
-                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: reader.book.book_references }} />
+                                                    <div className="reader-content" dangerouslySetInnerHTML={{ __html: formattedBookReferencesHtml }} />
                                                 </section>
                                             )}
                                             <nav className="reader-pagination" aria-label="Reader sections">
