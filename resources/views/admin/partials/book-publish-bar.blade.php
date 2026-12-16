@@ -35,7 +35,7 @@
             <a class="button secondary" href="{{ route('admin.books.history', $book) }}">History ({{ $historyCount }})</a>
         @endisset
         @if($book->publication_status === 'published')
-            <a class="button secondary" href="{{ url('/books/'.$book->slug.'/read') }}" target="_blank" rel="noreferrer">Open live book</a>
+            <a class="button secondary" href="{{ url(\App\Models\Book::bookLandingPath($book->slug)) }}" target="_blank" rel="noreferrer">Open live book</a>
             <form method="post" action="{{ route('admin.books.unpublish', $book) }}" style="margin:0">@csrf<button type="submit">Unpublish</button></form>
         @elseif($book->publication_status === 'review' && $hasChapters)
             <form method="post" action="{{ route('admin.books.publish', $book) }}" style="margin:0">@csrf<button type="submit" style="background:#123b70">Publish Book</button></form>

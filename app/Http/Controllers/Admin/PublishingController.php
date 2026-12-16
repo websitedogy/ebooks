@@ -184,10 +184,8 @@ class PublishingController extends Controller
         $this->assertSingleCorrespondingAuthor($validated['book_contributors']);
 
         $publisherSettings = PublisherSetting::current();
-        $slug = filled($validated['slug'] ?? null)
-            ? Str::slug($validated['slug'])
-            : $this->uniqueSlug($validated['title']);
-        $slug = $this->uniqueSlug($slug);
+        $requestedCode = trim((string) ($validated['slug'] ?? ''));
+        $slug = $requestedCode !== '' ? $requestedCode : Book::nextBookCode();
         $authors = collect($validated['book_contributors'])
             ->sortBy('contributor_order')
             ->pluck('full_name')
@@ -378,9 +376,10 @@ class PublishingController extends Controller
         $this->assertSingleCorrespondingAuthor($validated['book_contributors']);
 
         $previousCover = $book->cover_image;
+        $previousSlug = $book->slug;
         $changes = collect($validated)->except(['cover_image', 'preliminary_pdf', 'content_type', 'book_contributors', 'author'])->all();
         if (empty($validated['slug'])) {
-            $changes['slug'] = $book->slug ?: $this->uniqueSlug($validated['title']);
+            $changes['slug'] = $book->slug ?: Book::nextBookCode();
         }
         $changes['isbn'] = ($validated['ebook_isbn'] ?? null) ?: (($validated['print_isbn'] ?? null) ?: $book->isbn);
         $changes['author'] = implode("\n", collect($validated['book_contributors'])
@@ -397,6 +396,23 @@ class PublishingController extends Controller
 
         $this->moveToReview($book);
         $book->update($changes);
+        if ($previousSlug !== $book->slug) {
+            $oldPrefix = '/api/books/'.$previousSlug.'/media/';
+            $newPrefix = '/api/books/'.$book->slug.'/media/';
+            foreach ($book->nodes()->get() as $bookNode) {
+                $dirty = [];
+                foreach (['content_html', 'references_html', 'abstract', 'citation_pdf_url'] as $col) {
+                    $val = $bookNode->{$col};
+                    if (is_string($val) && str_contains($val, $oldPrefix)) {
+                        $dirty[$col] = str_replace($oldPrefix, $newPrefix, $val);
+                    }
+                }
+                if ($dirty !== []) {
+                    $bookNode->updateQuietly($dirty);
+                }
+            }
+            $book->syncOutlineSlugsAndChapterNumbers();
+        }
         $this->saveContributors($book, null, $validated['book_type'] === 'edited' ? 'editor' : 'author', $validated['book_contributors']);
 
         if ($request->hasFile('preliminary_pdf')) {
@@ -422,7 +438,7 @@ class PublishingController extends Controller
         return [
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'alpha_dash', 'max:255', Rule::unique('books', 'slug')->ignore($book?->id)],
+            'slug' => ['nullable', 'string', 'regex:/^[a-z0-9][a-z0-9._-]*$/i', 'max:32', Rule::unique('books', 'slug')->ignore($book?->id)],
             'book_type' => ['required', Rule::in(array_keys(config('rasa_publishing.book_types')))],
             'publication_status' => ['nullable', Rule::in(['draft', 'review', 'archived'])],
             'publication_date' => ['nullable', 'date'],
@@ -720,7 +736,7 @@ class PublishingController extends Controller
             'parent_id' => ['nullable', 'integer'],
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'alpha_dash', 'max:255', Rule::unique('book_nodes', 'slug')->where(fn ($query) => $query->where('book_id', $book->id))],
+            'slug' => ['nullable', 'string', 'max:255'],
             'chapter_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'content_html' => ['nullable', 'string', 'max:200000'],
             'abstract' => ['nullable', 'string', 'max:100000'],
@@ -761,7 +777,7 @@ class PublishingController extends Controller
             'parent_id' => $parent?->id,
             'node_type' => $depth === 1 ? 'chapter' : ($depth === 2 ? 'section' : 'subsection'),
             'title' => $title,
-            'slug' => $this->uniqueNodeSlug($book, $title, $validated['slug'] ?? null),
+            'slug' => 'tmp-node-'.Str::random(12),
             'sort_order' => $sortOrder,
             'depth' => $depth,
             'content_html' => $contentHtml,
@@ -780,6 +796,8 @@ class PublishingController extends Controller
         ];
         $node = DB::transaction(function () use ($book, $nodeAttributes): BookNode {
             $node = $book->nodes()->create($nodeAttributes);
+            $book->syncOutlineSlugsAndChapterNumbers();
+            $node->refresh();
             $this->recordNodeRevision($node, 'created', null, $this->nodeRevisionSnapshot($node));
 
             return $node;
@@ -818,7 +836,7 @@ class PublishingController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'alpha_dash', 'max:255', Rule::unique('book_nodes', 'slug')->where(fn ($query) => $query->where('book_id', $node->book_id))->ignore($node->id)],
+            'slug' => ['nullable', 'string', 'max:255'],
             'chapter_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'content_html' => ['nullable', 'string', 'max:200000'],
             'references_html' => ['nullable', 'string', 'max:100000'],
@@ -858,9 +876,7 @@ class PublishingController extends Controller
         $beforeSnapshot = $this->nodeRevisionSnapshot($node);
         $nodeAttributes = [
             'title' => $validated['title'],
-            'slug' => filled($validated['slug'] ?? null)
-                ? $this->uniqueNodeSlug($node->book, $validated['title'], $validated['slug'], $node->id)
-                : $node->slug,
+            'slug' => $node->slug,
             'content_html' => $contentHtml,
             'references_html' => $referencesHtml,
             'sort_order' => $validated['sort_order'],
@@ -879,6 +895,8 @@ class PublishingController extends Controller
         ];
         DB::transaction(function () use ($node, $nodeAttributes, $beforeSnapshot): void {
             $node->update($nodeAttributes);
+            $node->book->syncOutlineSlugsAndChapterNumbers();
+            $node->refresh();
             $afterSnapshot = $this->nodeRevisionSnapshot($node);
             if ($beforeSnapshot !== $afterSnapshot) {
                 $this->recordNodeRevision($node, 'updated', $beforeSnapshot, $afterSnapshot);
@@ -923,6 +941,7 @@ class PublishingController extends Controller
             }
             $node->delete();
         });
+        $book->syncOutlineSlugsAndChapterNumbers();
         foreach ($media as $item) {
             if (! Storage::disk('publishing_private')->delete($item->storage_path)) {
                 Log::warning('A deleted chapter media file could not be removed.', [

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Book;
 use App\Models\PublisherSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -424,7 +425,7 @@ class SeoService
                 $customCanonical = trim((string) ($book['canonical_url'] ?? ''));
                 $meta['canonical'] = $customCanonical !== ''
                     ? $customCanonical
-                    : $this->absoluteUrl('/books/'.$bookSlug, [], $request);
+                    : $this->absoluteUrl(Book::bookLandingPath($bookSlug), [], $request);
                 if ($indexable && ! empty($book['meta_robots'])) {
                     $meta['robots'] = (string) $book['meta_robots'];
                 }
@@ -467,14 +468,18 @@ class SeoService
                 $node = $context['node'] ?? null;
                 $bookTitle = (string) ($book['title'] ?? 'Book');
                 $bookSlug = (string) ($book['slug'] ?? '');
-                $bookUrl = $this->absoluteUrl('/books/'.$bookSlug, [], $request);
+                $bookUrl = $this->absoluteUrl(Book::bookLandingPath($bookSlug), [], $request);
                 $coverOrOg = trim((string) ($book['og_image'] ?? '')) ?: trim((string) ($book['cover_image'] ?? ''));
                 if ($coverOrOg !== '') {
                     $meta['og_image'] = $this->resolveImageUrl($coverOrOg, $request);
                     $meta['og_image_alt'] = trim((string) ($book['cover_alt_text'] ?? '')) ?: "Cover of {$bookTitle}";
                 }
 
-                if (is_array($node) && $request && $request->is('books/*/chapters/*')) {
+                $isChapterRoute = $request && (
+                    $request->is('books/*/chapters/*')
+                    || ($request->is('chapter-view.php') && str_contains(urldecode((string) $request->getQueryString()), '.'))
+                );
+                if (is_array($node) && $isChapterRoute) {
                     $nodeTitle = (string) ($node['title'] ?? 'Chapter');
                     $nodeSlug = (string) ($node['slug'] ?? '');
                     $meta['title'] = "{$nodeTitle} — {$bookTitle} | {$siteName}";
@@ -483,7 +488,7 @@ class SeoService
                         160,
                         "Read \"{$nodeTitle}\" from {$bookTitle} online for free in the {$siteName} open-access reader."
                     );
-                    $meta['canonical'] = $this->absoluteUrl("/books/{$bookSlug}/chapters/{$nodeSlug}", [], $request);
+                    $meta['canonical'] = $this->absoluteUrl(Book::chapterLandingPath($bookSlug, $nodeSlug), [], $request);
                     $meta['og_type'] = 'article';
                     $meta['og_title'] = $meta['title'];
                     $meta['og_description'] = $meta['description'];
@@ -538,7 +543,7 @@ class SeoService
                         160,
                         "Read {$bookTitle} online for free in the {$siteName} open-access reader."
                     );
-                    $meta['canonical'] = $this->absoluteUrl("/books/{$bookSlug}/read", [], $request);
+                    $meta['canonical'] = $this->absoluteUrl(Book::readerLandingPath($bookSlug), [], $request);
                     $meta['og_type'] = 'book';
                     $meta['og_title'] = $meta['title'];
                     $meta['og_description'] = $meta['description'];
@@ -720,7 +725,7 @@ class SeoService
                 '@type' => 'ListItem',
                 'position' => $idx + 1,
                 'name' => $book['title'],
-                'url' => $this->absoluteUrl('/books/'.$book['slug'], [], $request),
+                'url' => $this->absoluteUrl(Book::bookLandingPath((string) ($book['slug'] ?? '')), [], $request),
             ])->all(),
         ];
     }

@@ -153,7 +153,19 @@ Route::get('/authors/{slug}', function (string $slug, Request $request, Frontend
     ]);
 })->name('authors.show');
 
-Route::get('/books/{slug}', function (string $slug, Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($renderPortalPage) {
+$parseViewCode = static function (Request $request): string {
+    $rawQuery = (string) $request->getQueryString();
+    if ($rawQuery === '') {
+        return '';
+    }
+    $firstSegment = strtok(urldecode($rawQuery), '&');
+    $code = strtok((string) $firstSegment, '=');
+
+    return trim((string) $code);
+};
+
+$renderBookDetail = static function (string $slug, Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($renderPortalPage) {
+    abort_if($slug === '', 404);
     $book = $payloads->bookDetail($slug);
     if ($book === null) {
         $isArchived = Book::query()->where('slug', $slug)->where('publication_status', 'archived')->exists();
@@ -168,9 +180,16 @@ Route::get('/books/{slug}', function (string $slug, Request $request, FrontendPa
     ], $payloads, $seo, [
         'book' => $book,
     ]);
-})->name('books.show');
+};
 
-Route::get('/books/{slug}/read', function (string $slug, Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($renderPortalPage) {
+$renderReaderPage = static function (
+    string $slug,
+    ?string $nodeSlug,
+    Request $request,
+    FrontendPayloadService $payloads,
+    SeoService $seo,
+) use ($findReaderNodeIdBySlug, $renderPortalPage) {
+    abort_if($slug === '', 404);
     $book = $payloads->bookDetail($slug);
     if ($book === null) {
         $isArchived = Book::query()->where('slug', $slug)->where('publication_status', 'archived')->exists();
@@ -178,8 +197,17 @@ Route::get('/books/{slug}/read', function (string $slug, Request $request, Front
     }
 
     $reader = $payloads->readerPayload($slug, auth()->user());
-    $initialNodeId = $reader['progress']['node_id'] ?? ($reader['nodes'][0]['id'] ?? null);
-    $node = ($reader && $initialNodeId) ? $payloads->nodePayload($slug, (int) $initialNodeId) : null;
+    abort_if($reader === null, 404);
+
+    if ($nodeSlug !== null && $nodeSlug !== '') {
+        $nodeId = $findReaderNodeIdBySlug($reader['nodes'], $nodeSlug);
+        abort_if($nodeId === null, 404);
+        $node = $payloads->nodePayload($slug, $nodeId);
+        abort_if($node === null, 404);
+    } else {
+        $initialNodeId = $reader['progress']['node_id'] ?? ($reader['nodes'][0]['id'] ?? null);
+        $node = $initialNodeId ? $payloads->nodePayload($slug, (int) $initialNodeId) : null;
+    }
 
     return $renderPortalPage($request, 'reader', [
         'book' => $book,
@@ -189,6 +217,32 @@ Route::get('/books/{slug}/read', function (string $slug, Request $request, Front
         'book' => $book,
         'node' => $node,
     ]);
+};
+
+Route::get('/book-view.php', function (Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($parseViewCode, $renderBookDetail) {
+    return $renderBookDetail($parseViewCode($request), $request, $payloads, $seo);
+})->name('books.view');
+
+Route::get('/chapter-view.php', function (Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($parseViewCode, $renderReaderPage) {
+    $code = $parseViewCode($request);
+    abort_if($code === '', 404);
+
+    if (str_contains($code, '.')) {
+        $bookSlug = (string) strstr($code, '.', true);
+        $nodeSlug = $code;
+
+        return $renderReaderPage($bookSlug, $nodeSlug, $request, $payloads, $seo);
+    }
+
+    return $renderReaderPage($code, null, $request, $payloads, $seo);
+})->name('books.chapters.view');
+
+Route::get('/books/{slug}', function (string $slug, Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($renderBookDetail) {
+    return $renderBookDetail($slug, $request, $payloads, $seo);
+})->name('books.show');
+
+Route::get('/books/{slug}/read', function (string $slug, Request $request, FrontendPayloadService $payloads, SeoService $seo) use ($renderReaderPage) {
+    return $renderReaderPage($slug, null, $request, $payloads, $seo);
 })->name('books.read');
 
 Route::get('/books/{slug}/chapters/{nodeSlug}', function (
@@ -197,27 +251,8 @@ Route::get('/books/{slug}/chapters/{nodeSlug}', function (
     Request $request,
     FrontendPayloadService $payloads,
     SeoService $seo,
-) use ($findReaderNodeIdBySlug, $renderPortalPage) {
-    $book = $payloads->bookDetail($slug);
-    if ($book === null) {
-        $isArchived = Book::query()->where('slug', $slug)->where('publication_status', 'archived')->exists();
-        abort($isArchived ? 410 : 404);
-    }
-    $reader = $payloads->readerPayload($slug, auth()->user());
-    abort_if($reader === null, 404);
-    $nodeId = $findReaderNodeIdBySlug($reader['nodes'], $nodeSlug);
-    abort_if($nodeId === null, 404);
-    $node = $payloads->nodePayload($slug, $nodeId);
-    abort_if($node === null, 404);
-
-    return $renderPortalPage($request, 'reader', [
-        'book' => $book,
-        'reader' => $reader,
-        'node' => $node,
-    ], $payloads, $seo, [
-        'book' => $book,
-        'node' => $node,
-    ]);
+) use ($renderReaderPage) {
+    return $renderReaderPage($slug, $nodeSlug, $request, $payloads, $seo);
 })->name('books.chapters.show');
 
 Route::get('/books/{slug}/download/{format}', [BookDownloadController::class, 'download'])

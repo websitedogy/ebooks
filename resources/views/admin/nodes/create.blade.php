@@ -22,7 +22,9 @@
     $parentNode->depth === 1 => 'Topic '.$nextNumber.' inside Chapter '.$parentIndex.': '.$parentNode->title,
     default => 'Sub-topic '.$nextNumber.' inside '.$parentIndex.'. '.$parentNode->title,
 })
-@php($hasOptionalChapterErrors = $errors->hasAny(['slug', 'subtitle', 'citation_publication_date', 'page_start', 'page_end', 'abstract', 'keywords', 'chapter_document']))
+@php($hasOptionalChapterErrors = $errors->hasAny(['subtitle', 'citation_publication_date', 'page_start', 'page_end', 'abstract', 'keywords', 'chapter_document']))
+@php($defaultChapterDoi = $book->book_type === 'edited' ? $book->defaultChapterDoi((int) $nextChapterNumber) : '')
+@php($autoNodeLandingCode = \App\Models\Book::nodeSlugForIndex((string) $book->slug, (string) $nextNumber))
 <div class="create-book-page">
     <a class="admin-breadcrumb" href="{{ route('admin.books.edit', $book) }}"><span aria-hidden="true">←</span> Back to Book Outline</a>
     <div class="admin-dashboard-header" style="margin-bottom:12px">
@@ -91,7 +93,7 @@
                     <p class="muted">Required before publishing an edited volume.</p>
                     <div style="max-width:420px;margin-bottom:14px">
                         <label for="new-doi">Chapter DOI <span class="required-mark">*</span></label>
-                        <input id="new-doi" name="citation_doi" value="{{ old('citation_doi') }}" placeholder="{{ $doiPrefix }}/...">
+                        <input id="new-doi" name="citation_doi" value="{{ old('citation_doi', $defaultChapterDoi) }}" placeholder="{{ $defaultChapterDoi ?: $doiPrefix.'/rasabooks.'.($book->published_year ?? date('Y')).'.'.$book->slug.'.c01' }}">
                         @error('citation_doi')<p class="error">{{ $message }}</p>@enderror
                     </div>
                     <fieldset class="contributor-group" data-chapter-authors @if(!$isRootHeading) hidden disabled @endif>
@@ -107,7 +109,7 @@
             @endif
 
             <details class="optional-fields-group" @if($hasOptionalChapterErrors) open @endif>
-                <summary>Optional Details (Subtitle, URL Slug, Pages, Publication Date, Abstract, Tags, Upload DOC/DOCX)</summary>
+                <summary>Optional Details (Subtitle, Pages, Publication Date, Abstract, Tags, Upload DOC/DOCX)</summary>
                 <div style="margin-top:14px;display:grid;gap:14px">
                     <div class="row">
                         <div>
@@ -115,9 +117,8 @@
                             <input id="new-subtitle" name="subtitle" value="{{ old('subtitle') }}" maxlength="255" placeholder="Optional subtitle">
                         </div>
                         <div>
-                            <label for="new-slug" style="margin-top:0">Custom Web URL Slug <span class="field-optional">(Auto-generated if blank)</span></label>
-                            <input id="new-slug" name="slug" value="{{ old('slug') }}" placeholder="auto-generated-from-title" maxlength="255">
-                            @error('slug')<p class="error">{{ $message }}</p>@enderror
+                            <label style="margin-top:0">Auto Chapter URL <span class="field-optional">(From Book Code {{ $book->slug }})</span></label>
+                            <input id="auto-node-url-preview" value="/chapter-view.php?{{ $autoNodeLandingCode }}" readonly tabindex="-1" style="background:#f8fafc;color:#475569">
                         </div>
                     </div>
 

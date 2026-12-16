@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class Book extends Model
 {
@@ -171,5 +172,113 @@ class Book extends Model
         $walk(0, '', 1);
 
         return $map;
+    }
+
+    public static function nextBookCode(): string
+    {
+        $maxCode = 100;
+        foreach (self::query()->pluck('slug') as $slug) {
+            if (is_string($slug) && preg_match('/^\d+$/', $slug) === 1) {
+                $numeric = (int) $slug;
+                if ($numeric >= $maxCode) {
+                    $maxCode = $numeric;
+                }
+            }
+        }
+
+        return (string) ($maxCode + 1);
+    }
+
+    public static function defaultDoiForCode(string $code, int|string|null $year = null, ?string $prefix = null): string
+    {
+        $resolvedPrefix = trim((string) ($prefix ?: PublisherSetting::current()->doi_prefix));
+        $resolvedYear = (int) ($year ?: now()->year);
+
+        return sprintf('%s/rasabooks.%d.%s', $resolvedPrefix, $resolvedYear, trim($code));
+    }
+
+    public function defaultChapterDoi(int $chapterOrdinal): string
+    {
+        $baseDoi = trim((string) $this->doi) ?: self::defaultDoiForCode((string) $this->slug, $this->published_year, $this->doi_prefix);
+
+        return sprintf('%s.c%02d', $baseDoi, max(1, $chapterOrdinal));
+    }
+
+    public static function nodeSlugForIndex(string $bookSlug, string $indexNumber): string
+    {
+        $segments = explode('.', $indexNumber);
+        $chapterOrdinal = max(1, (int) array_shift($segments));
+        $base = sprintf('%s.%02d', trim($bookSlug), $chapterOrdinal);
+
+        return $segments === [] ? $base : $base.'.'.implode('.', $segments);
+    }
+
+    public static function isNumericCode(string $slug): bool
+    {
+        return preg_match('/^\d+$/', trim($slug)) === 1;
+    }
+
+    public static function bookLandingPath(string $slug): string
+    {
+        return self::isNumericCode($slug)
+            ? '/book-view.php?'.rawurlencode($slug)
+            : '/books/'.rawurlencode($slug);
+    }
+
+    public static function readerLandingPath(string $slug): string
+    {
+        return self::isNumericCode($slug)
+            ? '/chapter-view.php?'.rawurlencode($slug)
+            : '/books/'.rawurlencode($slug).'/read';
+    }
+
+    public static function chapterLandingPath(string $bookSlug, string $nodeSlug): string
+    {
+        if (str_contains($nodeSlug, '.')) {
+            return '/chapter-view.php?'.rawurlencode($nodeSlug);
+        }
+
+        return self::isNumericCode($bookSlug)
+            ? '/chapter-view.php?'.rawurlencode($bookSlug.'.'.$nodeSlug)
+            : '/books/'.rawurlencode($bookSlug).'/chapters/'.rawurlencode($nodeSlug);
+    }
+
+    public function syncOutlineSlugsAndChapterNumbers(): void
+    {
+        $allNodes = $this->nodes()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($allNodes->isEmpty()) {
+            return;
+        }
+
+        $indexMap = $this->nodeIndexMap($allNodes);
+        $bookSlug = (string) $this->slug;
+
+        DB::transaction(function () use ($allNodes, $indexMap, $bookSlug): void {
+            $pending = [];
+            foreach ($allNodes as $node) {
+                $idx = $indexMap[$node->id] ?? '1';
+                $targetSlug = self::nodeSlugForIndex($bookSlug, $idx);
+                $targetChapterNumber = $node->depth === 1 ? (int) $idx : null;
+
+                if ($node->slug !== $targetSlug || $node->chapter_number !== $targetChapterNumber) {
+                    $pending[] = [$node, $targetSlug, $targetChapterNumber];
+                }
+            }
+
+            foreach ($pending as [$node]) {
+                $node->updateQuietly(['slug' => 'tmp-'.$node->id.'-'.substr(md5((string) $node->id), 0, 8)]);
+            }
+
+            foreach ($pending as [$node, $targetSlug, $targetChapterNumber]) {
+                $node->updateQuietly([
+                    'slug' => $targetSlug,
+                    'chapter_number' => $targetChapterNumber,
+                ]);
+            }
+        });
     }
 }

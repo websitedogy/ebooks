@@ -247,7 +247,7 @@ class SecurityAndEdgeCasesTest extends TestCase
         $this->get('/books?page=abc')->assertOk();
         $this->get('/categories/science?page=9999')->assertOk();
 
-        // Duplicate titles create unique slugs in admin
+        // Duplicate titles create sequential numeric codes in admin (101, 102)
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin)->post('/admin/books', [
             'book_type' => 'authored',
@@ -265,8 +265,8 @@ class SecurityAndEdgeCasesTest extends TestCase
             'book_contributors' => [['full_name' => 'Author Two', 'contributor_order' => 1]],
         ])->assertRedirect();
 
-        $this->assertDatabaseHas('books', ['slug' => 'duplicate-title-test']);
-        $this->assertDatabaseHas('books', ['slug' => 'duplicate-title-test-2']);
+        $this->assertDatabaseHas('books', ['slug' => '101']);
+        $this->assertDatabaseHas('books', ['slug' => '102']);
 
         // Edited book cannot be published without chapter DOI & chapter author
         $editedBook = Book::create([

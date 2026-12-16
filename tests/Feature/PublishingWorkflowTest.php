@@ -80,7 +80,7 @@ class PublishingWorkflowTest extends TestCase
             ],
         ])->assertRedirect();
 
-        $book = Book::where('slug', 'orcid-author-book')->firstOrFail();
+        $book = Book::where('slug', '101')->firstOrFail();
         $this->assertDatabaseHas('book_contributors', [
             'book_id' => $book->id,
             'full_name' => 'ORCID Author',
@@ -205,7 +205,7 @@ class PublishingWorkflowTest extends TestCase
             'cover_image' => UploadedFile::fake()->image('research-cover.png', 100, 150),
         ]);
 
-        $book = Book::where('slug', 'a-research-book')->firstOrFail();
+        $book = Book::where('slug', '101')->firstOrFail();
         $response->assertRedirect(route('admin.books.workflow', $book));
         $this->assertSame('review', $book->fresh()->publication_status);
         $this->assertSame('A blue cover with a white open-book illustration', $book->fresh()->cover_alt_text);
@@ -216,7 +216,7 @@ class PublishingWorkflowTest extends TestCase
         Storage::disk('publishing_private')->assertExists($book->fresh()->cover_image);
         $this->assertDatabaseMissing('book_processing_runs', ['book_id' => $book->id]);
         $this->get(route('books.cover', $book))->assertOk()->assertHeader('Content-Type', 'image/png');
-        $this->getJson('/api/books/a-research-book')->assertNotFound();
+        $this->getJson('/api/books/101')->assertNotFound();
         $this->get(route('admin.chapters.index', ['book_id' => $book->id]))
             ->assertOk()
             ->assertSee('Add Chapters')
@@ -393,46 +393,50 @@ class PublishingWorkflowTest extends TestCase
         $this->assertStringNotContainsString('<script', $sanitizedContent);
         $this->assertStringNotContainsString('javascript:', $sanitizedContent);
         $this->assertSame('review', $book->fresh()->publication_status);
-        $this->getJson('/api/books/a-research-book')->assertNotFound();
+        $this->getJson('/api/books/101')->assertNotFound();
 
         $this->post(route('admin.books.publish', $book))->assertRedirect();
-        $this->getJson('/api/books/a-research-book')
+        $this->get('/book-view.php?101')->assertOk()->assertSee('A Research Book');
+        $this->get('/chapter-view.php?101.01')->assertOk()->assertSee('Chapter One');
+        $this->getJson('/api/books/101')
             ->assertOk()
+            ->assertJsonPath('data.outline_nodes.0.slug', '101.01')
             ->assertJsonPath('data.outline_nodes.0.index_number', '1')
             ->assertJsonPath('data.outline_nodes.0.children.0.index_number', '1.1')
             ->assertJsonPath('data.outline_nodes.0.children.0.children.0.index_number', '1.1.1');
-        $this->getJson('/api/books/a-research-book/reader')
+        $this->getJson('/api/books/101/reader')
             ->assertOk()
+            ->assertJsonPath('data.nodes.0.slug', '101.01')
             ->assertJsonPath('data.nodes.0.index_number', '1')
             ->assertJsonPath('data.nodes.0.children.0.index_number', '1.1')
             ->assertJsonPath('data.nodes.0.children.0.children.0.index_number', '1.1.1')
             ->assertJsonPath('data.nodes.0.children.0.children.0.children.0.index_number', '1.1.1.1')
             ->assertJsonPath('data.nodes.0.children.0.children.0.children.0.children.0.index_number', '1.1.1.1.1');
-        $this->getJson('/api/books/a-research-book/reader/nodes/'.$wardGrants->id)
+        $this->getJson('/api/books/101/reader/nodes/'.$wardGrants->id)
             ->assertOk()
             ->assertJsonPath('data.depth', 5)
             ->assertJsonPath('data.index_number', '1.1.1.1.1');
-        $this->getJson('/api/books/a-research-book')
+        $this->getJson('/api/books/101')
             ->assertOk()
             ->assertJsonMissingPath('data.source_document_path')
             ->assertJsonPath('data.cover_image', route('books.cover', $book));
-        $this->getJson('/api/books/a-research-book/reader')
+        $this->getJson('/api/books/101/reader')
             ->assertOk()
             ->assertJsonPath('data.nodes.0.title', 'Chapter One')
             ->assertJsonPath('data.nodes.0.children.0.title', 'Introduction')
             ->assertJsonPath('data.nodes.0.children.1.title', 'Policy Framework')
             ->assertJsonPath('data.nodes.0.children.0.children.0.title', 'Local Governance')
             ->assertJsonPath('data.nodes.0.children.0.children.1.title', 'Public Services');
-        $this->getJson('/api/books/a-research-book/reader/nodes/'.$introduction->id)
+        $this->getJson('/api/books/101/reader/nodes/'.$introduction->id)
             ->assertOk()
             ->assertJsonPath('data.content_html', '<p>Section text.</p>');
-        $this->getJson('/api/books/a-research-book/reader/nodes/'.$policyFramework->id)
+        $this->getJson('/api/books/101/reader/nodes/'.$policyFramework->id)
             ->assertOk()
             ->assertJsonPath('data.content_html', '<p>Policy-specific content.</p>');
-        $this->getJson('/api/books/a-research-book/reader/nodes/'.$localGovernance->id)
+        $this->getJson('/api/books/101/reader/nodes/'.$localGovernance->id)
             ->assertOk()
             ->assertJsonPath('data.content_html', '<p>Local governance details.</p>');
-        $this->getJson('/api/books/a-research-book/reader/nodes/'.$root->id)
+        $this->getJson('/api/books/101/reader/nodes/'.$root->id)
             ->assertOk()
             ->assertJsonPath('data.content_html', $sanitizedContent)
             ->assertJsonPath('data.citation_doi', '10.67511/research-book')
@@ -624,7 +628,7 @@ class PublishingWorkflowTest extends TestCase
             'chapter_pdf' => UploadedFile::fake()->createWithContent('ai-in-education.pdf', "%PDF-1.4\nPDF content"),
         ])->assertRedirect();
 
-        $chapter = $book->nodes()->where('slug', 'ai-in-education')->firstOrFail();
+        $chapter = $book->nodes()->where('slug', 'research-advances.01')->firstOrFail();
         $this->assertSame(['AI', 'education', 'machine learning'], $chapter->keywords);
         $this->assertSame(28, $chapter->page_end);
         $this->assertSame(['Chapter Author One', 'Chapter Author Two'], $chapter->authors()->pluck('full_name')->all());
@@ -734,7 +738,7 @@ class PublishingWorkflowTest extends TestCase
             'published_year' => 2026,
             'category' => 'History',
         ]);
-        $book = Book::where('slug', 'configured-defaults-book')->firstOrFail();
+        $book = Book::where('slug', '101')->firstOrFail();
         $bookResponse->assertRedirect(route('admin.books.workflow', $book));
         $this->assertSame('Example Academic Press', $book->publisher_name);
         $this->assertSame('Example Ebooks', $book->imprint_name);
@@ -746,7 +750,7 @@ class PublishingWorkflowTest extends TestCase
         PublisherSetting::current()->update(['doi_prefix' => '10.77777']);
         $this->get(route('admin.nodes.create', $book))
             ->assertOk()
-            ->assertSee('placeholder="10.12345/..."', false);
+            ->assertSee('value="10.12345/rasabooks.2026.101.c01"', false);
         $this->post(route('admin.nodes.store', $book), [
             'title' => 'Chapter One',
             'content_html' => '<p>Chapter text.</p>',

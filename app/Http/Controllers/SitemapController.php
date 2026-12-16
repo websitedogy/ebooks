@@ -130,7 +130,7 @@ class SitemapController extends Controller
                 if ($this->isNoindex($book->meta_robots)) {
                     continue;
                 }
-                $detailPath = '/books/'.$book->slug;
+                $detailPath = Book::bookLandingPath($book->slug);
                 if (isset($excluded[$detailPath])) {
                     continue;
                 }
@@ -156,7 +156,7 @@ class SitemapController extends Controller
                 ];
 
                 if ($book->nodes->isNotEmpty()) {
-                    $readPath = $detailPath.'/read';
+                    $readPath = Book::readerLandingPath($book->slug);
                     if (! isset($excluded[$readPath])) {
                         $urls[] = [
                             'loc' => $this->seo->absoluteUrl($readPath, [], $request),
@@ -167,7 +167,7 @@ class SitemapController extends Controller
                     }
 
                     foreach ($book->nodes as $node) {
-                        $chapterPath = $detailPath.'/chapters/'.$node->slug;
+                        $chapterPath = Book::chapterLandingPath($book->slug, $node->slug);
                         if (isset($excluded[$chapterPath])) {
                             continue;
                         }

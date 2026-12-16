@@ -451,6 +451,11 @@ function handleSpaClick(event: React.MouseEvent<HTMLAnchorElement>, action: () =
     action();
 }
 
+function getViewCodeFromSearch() {
+    const raw = window.location.search.replace(/^\?/, '').split('&')[0]?.split('=')[0] ?? '';
+    return raw ? decodeURIComponent(raw).trim() : '';
+}
+
 function getPageFromLocation(): Page {
     const path = window.location.pathname.replace(/\/+$/, '');
     if (path.endsWith('/about')) return 'about';
@@ -459,6 +464,8 @@ function getPageFromLocation(): Page {
     if (path.endsWith('/authors')) return 'authors';
     if (/\/authors\/[^/]+$/.test(path)) return 'author';
     if (path.endsWith('/books')) return 'catalog';
+    if (path.endsWith('/book-view.php')) return 'detail';
+    if (path.endsWith('/chapter-view.php')) return 'reader';
     if (/\/books\/[^/]+\/(?:read|chapters\/[^/]+)$/.test(path)) return 'reader';
     if (/\/books\/[^/]+$/.test(path)) return 'detail';
     if (path.endsWith('/submit-proposal')) return 'proposal';
@@ -470,7 +477,7 @@ function getPageFromLocation(): Page {
 
 function getAppBasePath() {
     const path = window.location.pathname.replace(/\/+$/, '');
-    const route = path.match(/\/(?:about|categories(?:\/[^/]+)?|authors(?:\/[^/]+)?|books(?:\/[^/]+(?:\/(?:read|chapters\/[^/]+))?)?|submit-proposal|faqs|policies|contact)$/);
+    const route = path.match(/\/(?:about|categories(?:\/[^/]+)?|authors(?:\/[^/]+)?|books(?:\/[^/]+(?:\/(?:read|chapters\/[^/]+))?)?|book-view\.php|chapter-view\.php|submit-proposal|faqs|policies|contact)$/);
     return route ? path.slice(0, -route[0].length) : path;
 }
 
@@ -507,7 +514,18 @@ function getAuthorPath(slug: string) {
 }
 
 function getBookPath(slug: string) {
-    return `${getCatalogPath()}/${encodeURIComponent(slug)}`;
+    return `${getAppBasePath()}/book-view.php?${encodeURIComponent(slug)}`;
+}
+
+function getBookReadPath(slug: string) {
+    return `${getAppBasePath()}/chapter-view.php?${encodeURIComponent(slug)}`;
+}
+
+function getChapterPath(bookSlug: string, nodeSlug: string) {
+    if (nodeSlug.includes('.')) {
+        return `${getAppBasePath()}/chapter-view.php?${encodeURIComponent(nodeSlug)}`;
+    }
+    return `${getAppBasePath()}/books/${encodeURIComponent(bookSlug)}/chapters/${encodeURIComponent(nodeSlug)}`;
 }
 
 function getProposalPath() {
@@ -527,7 +545,16 @@ function getContactPath() {
 }
 
 function getBookSlugFromLocation() {
-    const match = window.location.pathname.replace(/\/+$/, '').match(/\/books\/([^/]+)(?:\/(?:read|chapters\/[^/]+))?$/);
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path.endsWith('/book-view.php')) {
+        return getViewCodeFromSearch();
+    }
+    if (path.endsWith('/chapter-view.php')) {
+        const code = getViewCodeFromSearch();
+        const dotIndex = code.indexOf('.');
+        return dotIndex > -1 ? code.slice(0, dotIndex) : code;
+    }
+    const match = path.match(/\/books\/([^/]+)(?:\/(?:read|chapters\/[^/]+))?$/);
     return match ? decodeURIComponent(match[1]) : '';
 }
 
@@ -548,7 +575,12 @@ function getPageNumberFromLocation() {
 }
 
 function getReaderNodeSlugFromLocation() {
-    const match = window.location.pathname.replace(/\/+$/, '').match(/\/books\/[^/]+\/chapters\/([^/]+)$/);
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path.endsWith('/chapter-view.php')) {
+        const code = getViewCodeFromSearch();
+        return code.includes('.') ? code : '';
+    }
+    const match = path.match(/\/books\/[^/]+\/chapters\/([^/]+)$/);
     return match ? decodeURIComponent(match[1]) : '';
 }
 
@@ -1153,7 +1185,7 @@ function App() {
 
     function openBook(book: Book) {
         const path = getBookPath(book.slug);
-        if (window.location.pathname !== path) window.history.pushState({}, '', path);
+        if (`${window.location.pathname}${window.location.search}` !== path) window.history.pushState({}, '', path);
         const detail = bookDetailCache.get(book.slug) ?? null;
         setSelectedBook(detail);
         setDetailLoading(!detail);
@@ -1165,14 +1197,14 @@ function App() {
 
     function openReader(book: Book, nodeSlug?: string) {
         const path = nodeSlug
-            ? `${getBookPath(book.slug)}/chapters/${encodeURIComponent(nodeSlug)}`
-            : `${getBookPath(book.slug)}/read`;
+            ? getChapterPath(book.slug, nodeSlug)
+            : getBookReadPath(book.slug);
         if (adsenseRuntime.auto_ads_enabled && adsenseRuntime.script_enabled) {
             // A document navigation removes Auto Ads state before the reader is rendered.
             window.location.assign(path);
             return;
         }
-        if (window.location.pathname !== path) window.history.pushState({}, '', path);
+        if (`${window.location.pathname}${window.location.search}` !== path) window.history.pushState({}, '', path);
         const detail = bookDetailCache.get(book.slug) ?? null;
         setSelectedBook(detail);
         setDetailLoading(!detail);
@@ -1187,7 +1219,7 @@ function App() {
             window.location.assign(path);
             return;
         }
-        if (window.location.pathname !== path) window.history.pushState({}, '', path);
+        if (`${window.location.pathname}${window.location.search}` !== path) window.history.pushState({}, '', path);
         setPage('detail');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1715,12 +1747,12 @@ function LatestReleaseGrid({ books, onOpen, onRead, priorityFirst = false }: { b
             {books.map((book, index) => (
                 <article className="book-card latest-book-card" key={book.id}>
                     <div className="cover-wrap">
-                        <a className="latest-cover-button" href={`${getBookPath(book.slug)}/read`} onClick={(e) => handleSpaClick(e, () => onRead(book))} aria-label={`Read ${book.title}`}>
+                        <a className="latest-cover-button" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))} aria-label={`Read ${book.title}`}>
                             <BookCover book={book} width={145} height={188} priority={priorityFirst && index === 0} />
                         </a>
                     </div>
                     <div className="book-info">
-                        <a className="book-title" href={`${getBookPath(book.slug)}/read`} onClick={(e) => handleSpaClick(e, () => onRead(book))}>{book.title}</a>
+                        <a className="book-title" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))}>{book.title}</a>
                         <div className="book-author">{book.author}</div>
                         <div className="latest-release-year">{book.published_year}</div>
                         <a className="button-outline latest-view-button" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>View Book</a>
@@ -1862,15 +1894,17 @@ function updateSeoHead(
     } else if (page === 'detail' && ctx.book) {
         title = ctx.book.seo_title || `${ctx.book.title} | ${siteName}`;
         description = (ctx.book.meta_description || ctx.book.description || `${ctx.book.title} by ${ctx.book.author} — Open-access ${ctx.book.category} book.`).slice(0, 160);
-        canonical = ctx.book.canonical_url || `${base}/books/${encodeURIComponent(ctx.book.slug)}`;
+        canonical = ctx.book.canonical_url || `${base}/book-view.php?${encodeURIComponent(ctx.book.slug)}`;
         if (!seoRuntime.noindex_env && ctx.book.meta_robots) robots = ctx.book.meta_robots;
     } else if (page === 'reader' && ctx.book) {
         const nodeSlug = getReaderNodeSlugFromLocation();
         title = `Read ${ctx.book.title} Online | ${siteName}`;
         description = (ctx.book.meta_description || ctx.book.description || `Read ${ctx.book.title} online for free on ${siteName}.`).slice(0, 160);
         canonical = nodeSlug
-            ? `${base}/books/${encodeURIComponent(ctx.book.slug)}/chapters/${encodeURIComponent(nodeSlug)}`
-            : `${base}/books/${encodeURIComponent(ctx.book.slug)}/read`;
+            ? (nodeSlug.includes('.')
+                ? `${base}/chapter-view.php?${encodeURIComponent(nodeSlug)}`
+                : `${base}/books/${encodeURIComponent(ctx.book.slug)}/chapters/${encodeURIComponent(nodeSlug)}`)
+            : `${base}/chapter-view.php?${encodeURIComponent(ctx.book.slug)}`;
     } else if (page === 'proposal') {
         title = `Submit a Book Proposal | ${siteName}`;
         canonical = `${base}/submit-proposal`;
@@ -2045,7 +2079,7 @@ function CatalogBookRow({
     return (
         <article className="catalog-book-row">
             <div className="catalog-row-artwork">
-                <a className="catalog-row-cover-button" href={`${getBookPath(book.slug)}/read`} onClick={(e) => handleSpaClick(e, () => onRead(book))} aria-label={`Read ${book.title}`}>
+                <a className="catalog-row-cover-button" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))} aria-label={`Read ${book.title}`}>
                     <BookCover book={book} width={130} height={176} />
                 </a>
             </div>
@@ -2056,7 +2090,7 @@ function CatalogBookRow({
                         <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a>
                     ) : book.category}
                 </span>
-                <a className="book-title" href={`${getBookPath(book.slug)}/read`} onClick={(e) => handleSpaClick(e, () => onRead(book))}>{book.title}</a>
+                <a className="book-title" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))}>{book.title}</a>
                 <div className="book-author">
                     {authorProfiles.length > 0 && onOpenAuthor ? authorProfiles.map((ap, idx) => (
                         <span key={`${ap.slug}-${idx}`}>
@@ -2077,7 +2111,7 @@ function CatalogBookRow({
                     <span><strong>Book DOI</strong>{book.doi || 'Not provided'}</span>
                 </div>
                 <div className="catalog-row-actions">
-                    <a className="button-primary" href={`${getBookPath(book.slug)}/read`} onClick={(e) => handleSpaClick(e, () => onRead(book))}>Read Online <BookOpen size={15} /></a>
+                    <a className="button-primary" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))}>Read Online <BookOpen size={15} /></a>
                     <a className="button-outline" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>Book Details</a>
                     <DownloadPdfButton book={book} />
                 </div>
@@ -2757,7 +2791,7 @@ function DetailPage({
         const depth = Math.max(node.depth, 1);
         const fontSize = Math.max(11, 16 - ((depth - 1) * 0.6));
         const { text } = splitIndexedTitle(node.title, node.index_number, node.depth);
-        const chapterHref = `${getBookPath(book.slug)}/chapters/${encodeURIComponent(node.slug)}`;
+        const chapterHref = getChapterPath(book.slug, node.slug);
         return (
             <li key={node.id} className={`detail-outline-item detail-outline-item--level-${depth}`}>
                 <div className="detail-outline-row" style={{ fontSize: `${fontSize}px`, fontWeight: depth === 1 ? 700 : depth <= 3 ? 600 : 500 }}>
@@ -2901,7 +2935,7 @@ function DetailPage({
                         <div className="detail-fact"><span>Access</span><strong>Open Access</strong></div>
                     </div>
                     <div className="detail-actions">
-                        <a className="button-primary" href={`${getBookPath(book.slug)}/read`} onClick={(e) => handleSpaClick(e, onRead)}>Read Online <BookOpen size={15} /></a>
+                        <a className="button-primary" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, onRead)}>Read Online <BookOpen size={15} /></a>
                         <DownloadPdfButton book={book} />
                         <DownloadEpubButton book={book} />
                     </div>
@@ -3371,6 +3405,24 @@ function ReaderPage({
         setShareCopied(false);
     }, [currentNodeId]);
 
+    useEffect(() => {
+        function syncNodeFromHistory() {
+            if (!reader) return;
+            const nodeSlug = getReaderNodeSlugFromLocation();
+            if (!nodeSlug) {
+                setActivePane(reader.book.preliminary_pages?.length ? 'preliminary' : 'chapter');
+                return;
+            }
+            const targetNode = nodes.find((item) => item.slug === nodeSlug);
+            if (targetNode) {
+                setActivePane('chapter');
+                setCurrentNodeId(targetNode.id);
+            }
+        }
+        window.addEventListener('popstate', syncNodeFromHistory);
+        return () => window.removeEventListener('popstate', syncNodeFromHistory);
+    }, [reader, nodes]);
+
     const metaBook = reader?.book;
     const displayBookTitle = metaBook?.title || book.title;
     const displayBookSubtitle = metaBook?.subtitle ?? book.subtitle;
@@ -3586,8 +3638,8 @@ function ReaderPage({
     }, []);
 
     function selectPreliminaryPages() {
-        const path = `${getBookPath(book.slug)}/read`;
-        if (window.location.pathname !== path) window.history.pushState({}, '', path);
+        const path = getBookReadPath(book.slug);
+        if (`${window.location.pathname}${window.location.search}` !== path) window.history.pushState({}, '', path);
         setActivePane('preliminary');
         setSearchResults([]);
         setProgressError('');
@@ -3598,8 +3650,8 @@ function ReaderPage({
         hasRestoredInitialPosition.current = true;
         const node = nodes.find((item) => item.id === nodeId);
         if (node) {
-            const path = `${getBookPath(book.slug)}/chapters/${encodeURIComponent(node.slug)}`;
-            if (window.location.pathname !== path) window.history.pushState({}, '', path);
+            const path = getChapterPath(book.slug, node.slug);
+            if (`${window.location.pathname}${window.location.search}` !== path) window.history.pushState({}, '', path);
             const ancestors = reader ? findReaderAncestors(reader.nodes, nodeId) : null;
             if (ancestors) {
                 setExpandedNodeIds((current) => Array.from(new Set([...current, ...ancestors])));

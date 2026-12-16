@@ -60,7 +60,7 @@
                         <h3>Chapter Authors &amp; DOI <span class="required-mark">*</span></h3>
                         <div style="max-width:420px;margin-bottom:14px">
                             <label for="node-doi">Chapter DOI <span class="required-mark">*</span></label>
-                            <input id="node-doi" name="citation_doi" value="{{ old('citation_doi', $node->citation_doi) }}" placeholder="{{ $doiPrefix }}/...">
+                            <input id="node-doi" name="citation_doi" value="{{ old('citation_doi', $node->citation_doi ?: $book->defaultChapterDoi($node->chapter_number ?? 1)) }}" placeholder="{{ $book->defaultChapterDoi($node->chapter_number ?? 1) }}">
                         </div>
                         <fieldset class="contributor-group">
                             <legend>Chapter Authors <span class="required-mark">*</span></legend>
@@ -77,7 +77,7 @@
             @endif
 
             <details class="optional-fields-group" @if($hasOptionalNodeErrors || $pdfMedia || $documentMedia || $node->citation_pdf_url || filled($node->abstract)) open @endif>
-                <summary>Optional Settings &amp; Files (Subtitle, URL Slug, Pages, Date, Abstract, Tags, PDF / Word Upload)</summary>
+                <summary>Optional Settings &amp; Files (Subtitle, Pages, Date, Abstract, Tags, PDF / Word Upload)</summary>
                 <div style="margin-top:14px;display:grid;gap:14px">
                     <div class="row">
                         <div>
@@ -85,8 +85,8 @@
                             <input id="node-subtitle" name="subtitle" value="{{ old('subtitle', $node->subtitle) }}" maxlength="255">
                         </div>
                         <div>
-                            <label for="node-slug" style="margin-top:0">URL Slug</label>
-                            <input id="node-slug" name="slug" value="{{ old('slug', $node->slug) }}" required maxlength="255">
+                            <label style="margin-top:0">Auto Landing URL</label>
+                            <input value="/chapter-view.php?{{ $node->slug }}" readonly tabindex="-1" style="background:#f8fafc;color:#475569">
                         </div>
                     </div>
 

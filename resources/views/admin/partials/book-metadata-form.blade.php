@@ -4,7 +4,7 @@
 @php($savedEditors = $book->editors()->get()->map(fn ($contributor) => $contributor->only($contributorFields))->all())
 @php($doiPrefix = $book->doi_prefix ?: \App\Models\PublisherSetting::current()->doi_prefix)
 @php($formErrors = collect($errors->getMessages())->except(['publish'])->flatten()->all())
-@php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'slug', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status', 'preliminary_pdf']))
+@php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status', 'preliminary_pdf']))
 @php($preliminaryPageCount = $book->materials()->where('category', 'preliminary_page')->whereNotNull('storage_path')->count())
 <section class="card create-book-card">
     <h2 class="create-book-card-heading">
@@ -27,6 +27,12 @@
                 <label for="edit-title">Book Title <span class="required-mark">*</span></label>
                 <input id="edit-title" name="title" value="{{ old('title', $book->title) }}" required maxlength="255">
                 @error('title')<p class="error">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label for="edit-slug">Book Code <span class="required-mark">*</span></label>
+                <input id="edit-slug" name="slug" value="{{ old('slug', $book->slug) }}" required maxlength="32" inputmode="numeric">
+                <small class="muted" style="display:block;margin-top:4px;font-size:12px">Landing URL: <strong>/book-view.php?{{ old('slug', $book->slug) }}</strong> · Chapters auto-number as <strong>{{ old('slug', $book->slug) }}.01</strong>, <strong>.02</strong></small>
+                @error('slug')<p class="error">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label for="edit-category">Subject / Category <span class="required-mark">*</span></label>
@@ -52,8 +58,8 @@
             </div>
             <div>
                 <label for="edit-book-doi">Book DOI <span class="field-optional">(Required to publish authored books)</span></label>
-                <input id="edit-book-doi" name="doi" value="{{ old('doi', $book->doi) }}" placeholder="{{ $doiPrefix }}/{{ $book->slug ?: 'book-slug' }}" maxlength="255">
-                <small class="muted" style="display:block;margin-top:4px;font-size:12px">Must start with <strong>{{ $doiPrefix }}/</strong> (e.g. {{ $doiPrefix }}/{{ $book->slug ?: 'my-book' }}).</small>
+                <input id="edit-book-doi" name="doi" value="{{ old('doi', $book->doi) }}" placeholder="{{ $doiPrefix }}/rasabooks.{{ $book->published_year }}.{{ $book->slug }}" maxlength="255">
+                <small class="muted" style="display:block;margin-top:4px;font-size:12px">Must start with <strong>{{ $doiPrefix }}/</strong> (e.g. {{ $doiPrefix }}/rasabooks.{{ $book->published_year }}.{{ $book->slug }}).</small>
                 @error('doi')<p class="error">{{ $message }}</p>@enderror
             </div>
             <div>
@@ -109,17 +115,12 @@
         </section>
 
         <details class="optional-fields-group" @if($hasAdvancedBookErrors) open @endif>
-            <summary>Optional Publishing &amp; Academic Details (ISBN, Subtitle, URL Slug, Edition, Series, Intro PDF)</summary>
+            <summary>Optional Publishing &amp; Academic Details (ISBN, Subtitle, Edition, Series, Intro PDF)</summary>
             <div class="create-book-fields" style="margin-top:14px">
                 <div>
                     <label for="edit-subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
                     <input id="edit-subtitle" name="subtitle" value="{{ old('subtitle', $book->subtitle) }}" maxlength="255">
                     @error('subtitle')<p class="error">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label for="edit-slug">Web URL Slug <span class="required-mark">*</span></label>
-                    <input id="edit-slug" name="slug" value="{{ old('slug', $book->slug) }}" required maxlength="255">
-                    @error('slug')<p class="error">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="edit-publication-date">Exact Publication Date <span class="field-optional">(Optional)</span></label>

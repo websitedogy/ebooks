@@ -36,7 +36,10 @@
         <form method="post" action="{{ route('admin.books.store') }}" enctype="multipart/form-data">
             @csrf
             @php($doiPrefix = \App\Models\PublisherSetting::current()->doi_prefix)
-            @php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'slug', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status']))
+            @php($suggestedBookCode = \App\Models\Book::nextBookCode())
+            @php($initialBookCode = old('slug', $suggestedBookCode))
+            @php($initialBookDoi = old('doi', \App\Models\Book::defaultDoiForCode((string) $initialBookCode, old('published_year', date('Y')), $doiPrefix)))
+            @php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status']))
 
             <section class="admin-form-section" aria-labelledby="create-book-basics-heading">
                 <h3 id="create-book-basics-heading">1. Essential Book Info</h3>
@@ -46,6 +49,12 @@
                         <label for="title">Book Title <span class="required-mark">*</span></label>
                         <input id="title" name="title" value="{{ old('title') }}" placeholder="e.g. Introduction to Environmental Hydrology" required maxlength="255">
                         @error('title')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="slug">Book Code <span class="required-mark">*</span></label>
+                        <input id="slug" name="slug" value="{{ $initialBookCode }}" placeholder="{{ $suggestedBookCode }}" required maxlength="32" inputmode="numeric">
+                        <small class="muted" id="book-url-preview" style="display:block;margin-top:4px;font-size:12px">Landing URL: <strong>/book-view.php?{{ $initialBookCode }}</strong> · Chapters: <strong>/chapter-view.php?{{ $initialBookCode }}.01</strong></small>
+                        @error('slug')<p class="error">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="category">Subject / Category <span class="required-mark">*</span></label>
@@ -69,8 +78,8 @@
                     </div>
                     <div>
                         <label for="doi">Book DOI <span class="field-optional">(Required to publish authored books)</span></label>
-                        <input id="doi" name="doi" value="{{ old('doi') }}" placeholder="{{ $doiPrefix }}/book-slug" maxlength="255">
-                        <small class="muted" style="display:block;margin-top:4px;font-size:12px">Must start with <strong>{{ $doiPrefix }}/</strong> (e.g. {{ $doiPrefix }}/my-book).</small>
+                        <input id="doi" name="doi" value="{{ $initialBookDoi }}" data-doi-prefix="{{ $doiPrefix }}" placeholder="{{ $doiPrefix }}/rasabooks.{{ date('Y') }}.{{ $suggestedBookCode }}" maxlength="255">
+                        <small class="muted" style="display:block;margin-top:4px;font-size:12px">Auto-formatted from Book Code (e.g. <strong>{{ $doiPrefix }}/rasabooks.{{ date('Y') }}.{{ $suggestedBookCode }}</strong>).</small>
                         @error('doi')<p class="error">{{ $message }}</p>@enderror
                     </div>
                     <div>
@@ -138,15 +147,11 @@
             </section>
 
             <details class="optional-fields-group" @if($hasAdvancedBookErrors) open @endif>
-                <summary>Optional Publishing &amp; Academic Details (ISBN, Subtitle, URL Slug, Edition, Series)</summary>
+                <summary>Optional Publishing &amp; Academic Details (ISBN, Subtitle, Edition, Series)</summary>
                 <div class="create-book-fields" style="margin-top:14px">
                     <div>
                         <label for="subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
                         <input id="subtitle" name="subtitle" value="{{ old('subtitle') }}" maxlength="255">
-                    </div>
-                    <div>
-                        <label for="slug">Custom Web URL Slug <span class="field-optional">(Auto-created if blank)</span></label>
-                        <input id="slug" name="slug" value="{{ old('slug') }}" placeholder="auto-generated-from-title" maxlength="255">
                     </div>
                     <div>
                         <label for="publication_date">Exact Publication Date <span class="field-optional">(Optional)</span></label>
@@ -197,4 +202,40 @@
         </form>
     </section>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var codeInput = document.getElementById('slug');
+        var doiInput = document.getElementById('doi');
+        var yearInput = document.getElementById('published_year');
+        var dateInput = document.getElementById('publication_date');
+        var urlPreview = document.getElementById('book-url-preview');
+        if (!codeInput || !doiInput) return;
+
+        var prefix = doiInput.getAttribute('data-doi-prefix') || '10.67511';
+        var buildDoi = function (code, year) {
+            return prefix + '/rasabooks.' + year + '.' + code;
+        };
+        var currentYear = function () {
+            if (dateInput && dateInput.value && /^\d{4}/.test(dateInput.value)) return dateInput.value.slice(0, 4);
+            return (yearInput && yearInput.value) || String(new Date().getFullYear());
+        };
+        var doiManuallyEdited = false;
+        doiInput.addEventListener('input', function () {
+            var expected = buildDoi((codeInput.value || '').trim(), currentYear());
+            doiManuallyEdited = doiInput.value.trim() !== '' && doiInput.value.trim() !== expected;
+        });
+        var syncBookCode = function () {
+            var code = (codeInput.value || '').trim() || '{{ $suggestedBookCode }}';
+            if (urlPreview) {
+                urlPreview.innerHTML = 'Landing URL: <strong>/book-view.php?' + code + '</strong> · Chapters: <strong>/chapter-view.php?' + code + '.01</strong>';
+            }
+            if (!doiManuallyEdited) {
+                doiInput.value = buildDoi(code, currentYear());
+            }
+        };
+        codeInput.addEventListener('input', syncBookCode);
+        if (yearInput) yearInput.addEventListener('input', syncBookCode);
+        if (dateInput) dateInput.addEventListener('change', syncBookCode);
+    });
+</script>
 @endsection
