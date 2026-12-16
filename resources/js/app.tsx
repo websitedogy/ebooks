@@ -2,7 +2,7 @@ import React, { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { createRoot } from 'react-dom/client';
 import {
     ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
-    ChevronUp, Download, Globe2, House, Mail, MapPin, Menu, Phone, Quote, Search, Share2, X,
+    ChevronUp, Download, Globe2, House, Mail, MapPin, Menu, Phone, Quote, Search, Share2, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { GrandOpening, shouldShowGrandOpening } from './components/GrandOpening';
 import './bootstrap';
@@ -2553,7 +2553,7 @@ function ReaderInlineAuthors({
                         return (
                             <li className="reader-author-email-row" key={`${person.full_name}-email-${idx}`}>
                                 <Mail size={13} aria-hidden="true" />
-                                {contributorsWithEmails.length > 1 && <span className="reader-author-email-name">{person.full_name}:</span>}
+                                {sorted.length > 1 && <span className="reader-author-email-name">{person.full_name}:</span>}
                                 <a href={`mailto:${email}`}>{email}</a>
                             </li>
                         );
@@ -2901,6 +2901,8 @@ function findReaderAncestors(nodes: ReaderNode[], targetId: number, ancestors: n
     return null;
 }
 
+const PRELIM_ZOOM_LEVELS = [0.85, 1.0, 1.2, 1.4, 1.65, 1.9, 2.2] as const;
+
 function PreliminaryPageViewer({
     pages,
     bookTitle,
@@ -2916,9 +2918,14 @@ function PreliminaryPageViewer({
             ? window.matchMedia('(max-width: 760px)').matches
             : false
     ));
+    const defaultZoomIndex = 1;
+    const [zoomIndex, setZoomIndex] = useState<number>(defaultZoomIndex);
     const [turnDirection, setTurnDirection] = useState<'next' | 'prev' | ''>('');
     const [turning, setTurning] = useState(false);
     const [flipPages, setFlipPages] = useState<{ front: PreliminaryPage; back: PreliminaryPage | null } | null>(null);
+    const scrollFrameRef = useRef<HTMLDivElement | null>(null);
+
+    const zoom = PRELIM_ZOOM_LEVELS[zoomIndex] ?? 1;
 
     useEffect(() => {
         if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -2930,10 +2937,18 @@ function PreliminaryPageViewer({
     }, []);
 
     useEffect(() => {
+        setZoomIndex(defaultZoomIndex);
+    }, [isSinglePage]);
+
+    useEffect(() => {
         setSpreadStart(0);
+        setZoomIndex(defaultZoomIndex);
         setTurnDirection('');
         setTurning(false);
         setFlipPages(null);
+        if (scrollFrameRef.current) {
+            scrollFrameRef.current.scrollLeft = 0;
+        }
     }, [bookTitle, pages.length]);
 
     useEffect(() => {
@@ -2982,8 +2997,48 @@ function PreliminaryPageViewer({
         ? `Pages ${leftPage.page_number}–${rightPage.page_number} of ${pages.length}`
         : `Page ${leftPage.page_number} of ${pages.length}`;
 
+    const zoomPercent = Math.round(zoom * 100);
+    const canZoomOut = zoomIndex > 0;
+    const canZoomIn = zoomIndex < PRELIM_ZOOM_LEVELS.length - 1;
+
     return (
         <section className="preliminary-viewer" aria-label="Book pages">
+            <div className="preliminary-toolbar">
+                <span className="preliminary-page-count">{rangeLabel}</span>
+                <div className="preliminary-zoom-controls" role="group" aria-label="Page zoom controls">
+                    <button
+                        type="button"
+                        className="preliminary-zoom-btn"
+                        aria-label="Zoom out"
+                        title="Zoom out"
+                        disabled={!canZoomOut}
+                        onClick={() => setZoomIndex((current) => Math.max(0, current - 1))}
+                    >
+                        <ZoomOut size={15} strokeWidth={1.9} />
+                        <span>Zoom Out</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="preliminary-zoom-level"
+                        aria-label={`Zoom ${zoomPercent} percent, click to reset`}
+                        title="Reset zoom"
+                        onClick={() => setZoomIndex(defaultZoomIndex)}
+                    >
+                        {zoomPercent}%
+                    </button>
+                    <button
+                        type="button"
+                        className="preliminary-zoom-btn"
+                        aria-label="Zoom in"
+                        title="Zoom in"
+                        disabled={!canZoomIn}
+                        onClick={() => setZoomIndex((current) => Math.min(PRELIM_ZOOM_LEVELS.length - 1, current + 1))}
+                    >
+                        <ZoomIn size={15} strokeWidth={1.9} />
+                        <span>Zoom In</span>
+                    </button>
+                </div>
+            </div>
             <div className="preliminary-stage-row">
                 <button
                     type="button"
@@ -2994,31 +3049,39 @@ function PreliminaryPageViewer({
                 >
                     <ChevronLeft size={26} strokeWidth={1.6} />
                 </button>
-                <div className={`book-spread${isSinglePage ? ' book-spread--single' : ''}`}>
-                    <div className="book-spread-page book-spread-left">
-                        <img
-                            src={getAppPath(leftPage.image_url)}
-                            alt={`${bookTitle} — ${leftPage.title}`}
-                        />
+                <div
+                    ref={scrollFrameRef}
+                    className={`preliminary-scroll-frame${zoom > 1 ? ' is-zoomed' : ''}`}
+                >
+                    <div
+                        className={`book-spread${isSinglePage ? ' book-spread--single' : ''}`}
+                        style={{ '--prelim-zoom': String(zoom) } as React.CSSProperties}
+                    >
+                        <div className="book-spread-page book-spread-left">
+                            <img
+                                src={getAppPath(leftPage.image_url)}
+                                alt={`${bookTitle} — ${leftPage.title}`}
+                            />
+                        </div>
+                        {!isSinglePage && (
+                            <div className="book-spread-page book-spread-right">
+                                {rightPage ? (
+                                    <img
+                                        src={getAppPath(rightPage.image_url)}
+                                        alt={`${bookTitle} — ${rightPage.title}`}
+                                    />
+                                ) : (
+                                    <div className="book-spread-blank" aria-hidden="true" />
+                                )}
+                            </div>
+                        )}
+                        {turning && flipPages && (
+                            <div className={`book-page-flip book-page-flip--${turnDirection}`} aria-hidden="true">
+                                <img className="book-page-flip-front" src={getAppPath(flipPages.front.image_url)} alt="" />
+                                {flipPages.back && <img className="book-page-flip-back" src={getAppPath(flipPages.back.image_url)} alt="" />}
+                            </div>
+                        )}
                     </div>
-                    {!isSinglePage && (
-                        <div className="book-spread-page book-spread-right">
-                            {rightPage ? (
-                                <img
-                                    src={getAppPath(rightPage.image_url)}
-                                    alt={`${bookTitle} — ${rightPage.title}`}
-                                />
-                            ) : (
-                                <div className="book-spread-blank" aria-hidden="true" />
-                            )}
-                        </div>
-                    )}
-                    {turning && flipPages && (
-                        <div className={`book-page-flip book-page-flip--${turnDirection}`} aria-hidden="true">
-                            <img className="book-page-flip-front" src={getAppPath(flipPages.front.image_url)} alt="" />
-                            {flipPages.back && <img className="book-page-flip-back" src={getAppPath(flipPages.back.image_url)} alt="" />}
-                        </div>
-                    )}
                 </div>
                 <button
                     type="button"
@@ -3030,7 +3093,6 @@ function PreliminaryPageViewer({
                     <ChevronRight size={26} strokeWidth={1.6} />
                 </button>
             </div>
-            <div className="preliminary-page-count">{rangeLabel}</div>
             {authorLink && spreadStart === 0 && (
                 <p className="preliminary-author-credit">
                     <span>{authorLink.name}</span>
@@ -3134,9 +3196,11 @@ function ReaderPage({
     const indexedContentTitle = content
         ? splitIndexedTitle(content.title, content.index_number, content.depth)
         : { prefix: '', text: '' };
-    const headingText = indexedContentTitle.prefix
-        ? `${indexedContentTitle.prefix}. ${indexedContentTitle.text}`
-        : indexedContentTitle.text;
+    const headingText = outlineLevel === 1
+        ? indexedContentTitle.text
+        : (indexedContentTitle.prefix
+            ? `${indexedContentTitle.prefix}. ${indexedContentTitle.text}`
+            : indexedContentTitle.text);
     const getCsrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
     const hasRestoredInitialPosition = useRef(false);
     const inlineHeadings = useMemo(() => {
@@ -3649,6 +3713,7 @@ function ReaderPage({
                                                     contributors={content.authors}
                                                     fallback={content.citation_author}
                                                     onOpenAuthor={onOpenAuthor}
+                                                    showEmails
                                                 />
                                             )}
                                             <div className="reader-academic-actions">
