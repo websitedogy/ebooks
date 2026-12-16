@@ -2128,7 +2128,7 @@ function CatalogPage(props: {
     year: string; setYear: (value: string) => void; availableYears: number[];
     pageNum: number; onPageChange: (page: number) => void;
 }) {
-    const perPage = 12;
+    const perPage = 6;
     const lastPage = Math.max(1, Math.ceil(props.books.length / perPage));
     const currentPage = Math.max(1, Math.min(props.pageNum, lastPage));
     const pagedBooks = props.books.slice((currentPage - 1) * perPage, currentPage * perPage);

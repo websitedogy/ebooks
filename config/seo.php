@@ -17,7 +17,7 @@ return [
     'bing_site_verification' => env('SEO_BING_VERIFICATION', ''),
     'ga4_measurement_id' => env('SEO_GA4_MEASUREMENT_ID', ''),
 
-    'catalog_per_page' => 12,
+    'catalog_per_page' => 6,
     'sitemap_cache_ttl' => 600,
 
     'default_categories' => [
