@@ -8,60 +8,35 @@
     width: 100%;
     height: 100dvh;
     overflow: hidden;
-    background: #001530;
+    background: #220309;
     user-select: none;
     -webkit-font-smoothing: antialiased;
 }
 
 .go-stage {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: clamp(16px, 3vw, 32px);
     overflow: hidden;
     background:
-        radial-gradient(circle at 50% 34%, #0b2d5c 0%, #002147 54%, #001126 100%);
+        radial-gradient(circle at 50% 42%, #6d0e22 0%, #440714 48%, #22030a 100%);
+    perspective: 2100px;
 }
 
-.go-ambient-glow {
+.go-radial-burst {
     position: absolute;
-    inset: 0;
+    width: min(85vw, 760px);
+    height: min(85vw, 760px);
+    border-radius: 50%;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse 64% 48% at 50% 24%, rgba(212, 175, 55, 0.18), transparent 72%),
-        radial-gradient(ellipse 92% 84% at 50% 50%, transparent 56%, rgba(0, 10, 24, 0.55) 100%);
+    background: radial-gradient(circle, rgba(255, 224, 152, 0.52) 0%, rgba(218, 165, 58, 0.24) 40%, transparent 72%);
+    filter: blur(22px);
+    z-index: 1;
 }
-
-/* Crisp Architectural Double-Hairline Frame */
-.go-arch-frame {
-    position: absolute;
-    inset: clamp(14px, 2.5vw, 30px);
-    pointer-events: none;
-    border: 1px solid rgba(212, 175, 55, 0.34);
-    border-radius: 6px;
-}
-
-.go-arch-frame::after {
-    content: "";
-    position: absolute;
-    inset: 7px;
-    border: 0.5px solid rgba(212, 175, 55, 0.16);
-    border-radius: 3px;
-}
-
-.go-bracket {
-    position: absolute;
-    width: 22px;
-    height: 22px;
-    border-color: #D4AF37;
-    border-style: solid;
-    border-width: 0;
-}
-.go-bracket--tl { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 6px; }
-.go-bracket--tr { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 6px; }
-.go-bracket--bl { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 6px; }
-.go-bracket--br { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 6px; }
 
 .go-sparkles-canvas {
     position: absolute;
@@ -69,48 +44,73 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 3;
+    z-index: 15;
 }
 
-/* Center Editorial Stage */
-.go-center {
+/* Official 3D Book Volume Container */
+.go-book-shell {
     position: relative;
-    z-index: 5;
+    z-index: 4;
+    width: min(92vw, 660px);
+    min-height: clamp(460px, 68vh, 590px);
+    transform-style: preserve-3d;
+    perspective: 2100px;
+}
+
+/* Open Ivory Editorial Book Spread */
+.go-book-spread {
+    position: relative;
+    width: 100%;
+    min-height: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(22px, 3.6vw, 42px) clamp(20px, 4vw, 44px);
+    border-radius: 8px 14px 14px 8px;
+    border: 2px solid #d4aa4f;
+    background:
+        linear-gradient(90deg, #efe2c4 0%, #fcf7eb 12%, #fffcf5 50%, #fcf7eb 88%, #efe2c4 100%);
+    box-shadow:
+        0 28px 64px rgba(14, 1, 5, 0.62),
+        0 0 0 6px rgba(96, 12, 29, 0.55),
+        inset 0 0 0 1px rgba(182, 138, 48, 0.35);
+}
+
+.go-book-spine-shadow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 24px;
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(90deg, rgba(101, 14, 31, 0.22) 0%, rgba(168, 126, 46, 0.08) 55%, transparent 100%);
+    pointer-events: none;
+}
+
+.go-book-page-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    width: min(90vw, 680px);
-    padding: clamp(16px, 3vh, 32px) clamp(18px, 3vw, 30px);
 }
 
 .go-logo-wrap {
-    position: relative;
-    display: grid;
-    place-items: center;
-    margin-bottom: clamp(14px, 2.4vh, 22px);
+    margin-bottom: clamp(10px, 1.8vh, 14px);
     will-change: transform, opacity;
 }
 
-.go-logo-halo {
-    position: absolute;
-    inset: -24px;
-    border-radius: 50%;
-    pointer-events: none;
-    background: radial-gradient(circle, rgba(212, 175, 55, 0.36) 0%, rgba(212, 175, 55, 0.12) 48%, transparent 74%);
-    filter: blur(10px);
-}
-
 .go-logo-frame {
-    position: relative;
-    width: clamp(96px, 16vmin, 144px);
-    height: clamp(96px, 16vmin, 144px);
-    padding: 6px;
+    width: clamp(82px, 13vmin, 114px);
+    height: clamp(82px, 13vmin, 114px);
+    padding: 5px;
     border-radius: 14px;
-    background: linear-gradient(145deg, #f3dc98 0%, #D4AF37 48%, #a67f1d 100%);
+    background: linear-gradient(145deg, #f9e6b3 0%, #c89d42 48%, #9d7324 100%);
     box-shadow:
-        0 18px 42px rgba(0, 0, 0, 0.42),
-        0 0 32px rgba(212, 175, 55, 0.25);
+        0 14px 30px rgba(84, 12, 26, 0.2),
+        0 0 22px rgba(212, 168, 69, 0.28);
 }
 
 .go-logo-mat {
@@ -119,9 +119,9 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 10px;
-    background: #faf6eb;
-    border: 1px solid rgba(168, 136, 15, 0.28);
+    border-radius: 11px;
+    background: #efece4;
+    border: 1px solid rgba(154, 114, 34, 0.28);
 }
 
 .go-logo-mat picture {
@@ -143,53 +143,46 @@
     place-items: center;
     width: 100%;
     height: 100%;
-    color: #002147;
+    color: #650e1f;
     font-family: 'Cormorant Garamond', Georgia, serif;
     font-weight: 700;
     font-size: 26px;
-    letter-spacing: 0.12em;
-}
-
-.go-welcome-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    letter-spacing: 0.14em;
 }
 
 .go-welcome-kicker {
-    margin: 0 0 10px;
-    padding: 4px 14px;
-    border: 0.5px solid rgba(212, 175, 55, 0.35);
-    border-radius: 2px;
-    background: rgba(212, 175, 55, 0.1);
+    margin: 0 0 12px;
+    padding: 5px 16px;
+    border-radius: 999px;
+    background: rgba(101, 14, 31, 0.08);
+    border: 0.5px solid rgba(182, 138, 48, 0.45);
     font-family: 'DM Sans', Arial, sans-serif;
-    font-size: clamp(10px, 1.25vw, 11.5px);
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-indent: 0.22em;
+    font-size: clamp(10px, 1.2vw, 11.5px);
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    text-indent: 0.26em;
     text-transform: uppercase;
-    color: #F0D078;
+    color: #7d1127;
 }
 
 .go-brand-title {
     margin: 0;
     font-family: 'Cormorant Garamond', Georgia, serif;
     font-weight: 700;
-    font-size: clamp(34px, 5vw, 54px);
-    line-height: 1.08;
-    letter-spacing: 0.04em;
-    color: #D4AF37;
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    font-size: clamp(24px, 3.2vw, 33px);
+    line-height: 1.15;
+    letter-spacing: 0.06em;
+    color: #650e1f;
 }
 
 .go-brand-subtitle {
-    margin: clamp(6px, 1vh, 10px) 0 0;
+    margin: 6px 0 0;
     font-family: 'DM Sans', Arial, sans-serif;
-    font-size: clamp(12px, 1.45vw, 14px);
-    font-weight: 500;
+    font-size: clamp(11px, 1.35vw, 13.5px);
+    font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.78);
+    color: #8a641d;
 }
 
 .go-ornament-rule {
@@ -197,35 +190,36 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    width: min(220px, 54vw);
-    margin: clamp(14px, 2.2vh, 20px) 0;
+    width: min(210px, 55vw);
+    margin: clamp(12px, 2vh, 18px) 0;
 }
 
 .go-ornament-rule span:first-child,
 .go-ornament-rule span:last-child {
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.75), transparent);
+    background: linear-gradient(90deg, transparent, #c2953a, transparent);
 }
 
 .go-ornament-diamond {
     width: 6px;
     height: 6px;
     transform: rotate(45deg);
-    background: #D4AF37;
+    background: #c2953a;
 }
 
 .go-welcome-tagline {
     margin: 0;
-    max-width: 520px;
-    font-family: 'DM Sans', Arial, sans-serif;
-    font-size: clamp(14px, 1.7vw, 16px);
-    line-height: 1.65;
-    color: rgba(255, 255, 255, 0.88);
+    max-width: 460px;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(19px, 2.7vw, 26px);
+    line-height: 1.3;
+    color: #2c191f;
 }
 
 .go-cta-wrap {
-    margin-top: clamp(20px, 3vh, 28px);
+    margin-top: clamp(16px, 2.6vh, 24px);
 }
 
 .go-enter-btn {
@@ -236,32 +230,118 @@
     gap: 9px;
     min-height: 46px;
     padding: 0 clamp(24px, 3.8vw, 36px);
-    border: 1px solid #D4AF37;
-    border-radius: 3px;
-    background: #D4AF37;
-    color: #002147;
+    border: 1.5px solid #d4aa4f;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6d0e22 0%, #480614 55%, #650e1f 100%);
+    color: #fbf0d3;
     font-family: 'DM Sans', Arial, sans-serif;
     font-size: 12.5px;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    overflow: hidden;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    box-shadow:
+        0 12px 26px rgba(72, 6, 20, 0.3),
+        0 0 0 4px rgba(212, 170, 79, 0.18);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .go-enter-btn:hover {
-    background: #F0D078;
-    border-color: #F0D078;
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+    border-color: #f4d88c;
+    box-shadow:
+        0 16px 32px rgba(72, 6, 20, 0.36),
+        0 0 18px rgba(212, 170, 79, 0.35);
 }
 
 .go-enter-btn:focus-visible {
-    outline: 2px solid #F0D078;
+    outline: 2px solid #b68b3c;
     outline-offset: 4px;
 }
 
-/* Skip Intro Button */
+/* 3D Royal Crimson Hardcover Front Cover */
+.go-book-cover {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    border-radius: 6px 14px 14px 6px;
+    background:
+        radial-gradient(circle at 32% 28%, #82132b 0%, #5b091b 52%, #35040e 100%);
+    border: 2px solid #d4aa4f;
+    box-shadow:
+        0 26px 56px rgba(10, 1, 3, 0.72),
+        inset 0 0 44px rgba(20, 2, 6, 0.55);
+    display: flex;
+    padding: clamp(14px, 2.4vw, 24px);
+    will-change: transform, opacity;
+}
+
+.go-book-cover-spine {
+    width: 16px;
+    flex-shrink: 0;
+    margin-right: 14px;
+    border-right: 1px solid rgba(212, 170, 79, 0.45);
+    background: linear-gradient(90deg, rgba(20, 1, 5, 0.5), rgba(212, 170, 79, 0.12), transparent);
+}
+
+.go-book-cover-border {
+    flex: 1;
+    border: 1px solid rgba(212, 170, 79, 0.48);
+    border-radius: 4px 10px 10px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(22px, 4vh, 42px) 16px;
+    text-align: center;
+}
+
+.go-cover-top-label,
+.go-cover-bottom-label {
+    color: rgba(247, 224, 168, 0.85);
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: clamp(9.5px, 1.2vw, 11px);
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+
+.go-cover-seal {
+    width: clamp(110px, 18vmin, 144px);
+    height: clamp(110px, 18vmin, 144px);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 35% 30%, #7d1127 0%, #440613 100%);
+    border: 2px solid #e4c271;
+    box-shadow:
+        0 0 0 6px rgba(58, 6, 17, 0.8),
+        0 0 34px rgba(228, 194, 113, 0.38);
+}
+
+.go-cover-seal span {
+    color: #f6dc9b;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1;
+}
+
+.go-cover-seal small {
+    margin-top: 5px;
+    color: rgba(255, 240, 206, 0.78);
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.26em;
+}
+
+/* Skip Intro Control */
 .go-skip-btn {
     position: absolute;
     top: clamp(16px, 2.6vh, 26px);
@@ -271,132 +351,33 @@
     align-items: center;
     gap: 6px;
     min-height: 34px;
-    padding: 0 13px;
-    border: 0.5px solid rgba(212, 175, 55, 0.42);
-    border-radius: 3px;
-    background: rgba(0, 21, 48, 0.68);
+    padding: 0 14px;
+    border: 1px solid rgba(242, 214, 146, 0.55);
+    border-radius: 999px;
+    background: rgba(42, 4, 13, 0.68);
     backdrop-filter: blur(8px);
-    color: rgba(255, 255, 255, 0.85);
+    color: #f7e6bd;
     font-family: 'DM Sans', Arial, sans-serif;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .go-skip-btn:hover {
-    background: rgba(0, 33, 71, 0.92);
-    border-color: #D4AF37;
-    color: #D4AF37;
+    background: rgba(74, 7, 22, 0.92);
+    border-color: #f7dea0;
 }
 
 .go-skip-btn:focus-visible {
-    outline: 2px solid #D4AF37;
+    outline: 2px solid #f7dea0;
     outline-offset: 3px;
-}
-
-/* Architectural Twin Navy-Gold Folio Gates */
-.go-gates-layer {
-    position: absolute;
-    inset: 0;
-    z-index: 20;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-.go-gate {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 50.5%;
-    will-change: transform;
-    background: linear-gradient(155deg, #001836 0%, #002147 52%, #001228 100%);
-    box-shadow: 0 0 42px rgba(0, 0, 0, 0.55);
-}
-
-.go-gate--left {
-    left: 0;
-}
-
-.go-gate--right {
-    right: 0;
-}
-
-.go-gate-trim {
-    position: absolute;
-    top: clamp(20px, 3vw, 36px);
-    bottom: clamp(20px, 3vw, 36px);
-    pointer-events: none;
-    border: 1px solid rgba(212, 175, 55, 0.24);
-}
-
-.go-gate--left .go-gate-trim {
-    left: clamp(20px, 3vw, 36px);
-    right: 14px;
-    border-right: 0;
-}
-
-.go-gate--right .go-gate-trim {
-    right: clamp(20px, 3vw, 36px);
-    left: 14px;
-    border-left: 0;
-}
-
-.go-seam-line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 2px;
-    transform: translateX(-50%);
-    background: linear-gradient(180deg, transparent 8%, rgba(212, 175, 55, 0.85) 50%, transparent 92%);
-    box-shadow: 0 0 18px rgba(212, 175, 55, 0.55);
-    z-index: 22;
-}
-
-.go-center-seal {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 24;
-    transform: translate(-50%, -50%);
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle at 35% 30%, #0a2d5e 0%, #001a3b 100%);
-    border: 1.5px solid #D4AF37;
-    box-shadow:
-        0 0 0 6px rgba(0, 21, 48, 0.85),
-        0 0 30px rgba(212, 175, 55, 0.35);
-    will-change: transform, opacity;
-}
-
-.go-center-seal span {
-    color: #D4AF37;
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 1;
-}
-
-.go-center-seal small {
-    margin-top: 4px;
-    color: rgba(255, 255, 255, 0.72);
-    font-family: 'DM Sans', Arial, sans-serif;
-    font-size: 8.5px;
-    font-weight: 600;
-    letter-spacing: 0.22em;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .go-overlay,
-    .go-gate,
+    .go-book-cover,
     .go-enter-btn {
         transition: none !important;
         animation: none !important;

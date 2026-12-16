@@ -623,7 +623,7 @@ function App() {
     }, []);
 
     useEffect(() => {
-        if (auth.authenticated || !auth.google_client_id) return;
+        if (auth.authenticated || !auth.google_client_id || (showGrandOpening && page === 'home')) return;
 
         let cancelled = false;
         let initialized = false;
@@ -694,7 +694,7 @@ function App() {
         return () => {
             cancelled = true;
         };
-    }, [auth.authenticated, auth.google_client_id, auth.google_one_tap_url]);
+    }, [auth.authenticated, auth.google_client_id, auth.google_one_tap_url, showGrandOpening, page]);
 
     function dismissGooglePrompt() {
         try {
@@ -1376,7 +1376,7 @@ function App() {
                 onContact={openContact}
                 settings={publisherSettings}
             />
-            {googlePromptOpen && !auth.authenticated && (
+            {googlePromptOpen && !auth.authenticated && !(showGrandOpening && page === 'home') && (
                 <aside className="google-top-right-card" role="dialog" aria-label="Sign in with Google">
                     <div className="google-top-right-head">
                         <span className="google-top-right-brand">
