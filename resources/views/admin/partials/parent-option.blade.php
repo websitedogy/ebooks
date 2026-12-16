@@ -1,7 +1,5 @@
 @php($indexNumber = $nodeIndexMap[$node->id] ?? '')
-@php($nextChildNumber = $node->depth === 1
-    ? (string) ($node->children->count() + 1)
-    : (($indexNumber !== '' ? $indexNumber.'.' : '').($node->children->count() + 1)))
+@php($nextChildNumber = ($indexNumber !== '' ? $indexNumber.'.' : '').($node->children->count() + 1))
 @php($nextKind = match (true) {
     $node->depth === 1 => 'Topic',
     $node->depth === 2 => 'Sub-topic',

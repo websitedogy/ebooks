@@ -9,7 +9,6 @@
 @php($parentIndex = $parentNode ? ($nodeIndexMap[$parentNode->id] ?? '') : '')
 @php($nextNumber = match (true) {
     ! $parentNode => (string) $nextChapterNumber,
-    $parentNode->depth === 1 => (string) ($parentNode->children()->count() + 1),
     default => ($parentIndex !== '' ? $parentIndex.'.' : '').($parentNode->children()->count() + 1),
 })
 @php($itemKind = match (true) {
@@ -56,9 +55,7 @@
                         @if($scopedParentChain->isNotEmpty())
                             @foreach($scopedParentChain as $chainNode)
                                 @php($chainIdx = $nodeIndexMap[$chainNode->id] ?? '')
-                                @php($chainNext = $chainNode->depth === 1
-                                    ? (string) ($chainNode->children_count + 1)
-                                    : (($chainIdx !== '' ? $chainIdx.'.' : '').($chainNode->children_count + 1)))
+                                @php($chainNext = ($chainIdx !== '' ? $chainIdx.'.' : '').($chainNode->children_count + 1))
                                 @php($chainKind = $chainNode->depth === 1 ? 'Topic' : 'Sub-topic')
                                 @php($chainHeading = $chainNode->depth === 1
                                     ? 'Chapter '.$chainIdx.': '.$chainNode->title

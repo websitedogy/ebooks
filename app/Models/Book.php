@@ -162,7 +162,7 @@ class Book extends Model
             $children = $byParent->get($parentId, collect())->values();
             foreach ($children as $index => $node) {
                 $segment = (string) ($index + 1);
-                $number = $depth <= 2 ? $segment : $prefix.'.'.$segment;
+                $number = $depth === 1 ? $segment : $prefix.'.'.$segment;
                 $map[$node->id] = $number;
                 $walk($node->id, $number, $depth + 1);
             }

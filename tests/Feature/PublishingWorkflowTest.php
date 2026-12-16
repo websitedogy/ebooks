@@ -359,23 +359,23 @@ class PublishingWorkflowTest extends TestCase
         ])->assertRedirect(route('admin.books.edit', $book));
         $wardGrants = $book->nodes()->where('title', 'Ward Grants')->firstOrFail();
 
-        // Scoped Add Under: opening Add under 1.1 (Local Governance) only shows its direct parent chain, not unrelated branches/children.
+        // Scoped Add Under: opening Add under 1.1.1 (Local Governance) only shows its direct parent chain, not unrelated branches/children.
         $this->get(route('admin.nodes.create', ['book' => $book->id, 'parent_id' => $localGovernance->id]))
             ->assertOk()
-            ->assertSee('1.1. Local Governance → adds Sub-topic 1.1.2')
-            ->assertSee('1. Introduction → adds Sub-topic 1.3')
-            ->assertSee('Chapter 1: Chapter One → adds Topic 3')
+            ->assertSee('1.1.1. Local Governance → adds Sub-topic 1.1.1.2')
+            ->assertSee('1.1. Introduction → adds Sub-topic 1.1.3')
+            ->assertSee('Chapter 1: Chapter One → adds Topic 1.3')
             ->assertDontSee('Public Services')
             ->assertDontSee('Ward Grants → adds');
 
         $this->get(route('admin.nodes.create', $book))
             ->assertOk()
-            ->assertSee('1. Introduction')
+            ->assertSee('1.1. Introduction')
             ->assertSee('Policy Framework')
             ->assertSee('Local Governance')
             ->assertSee('Public Services')
-            ->assertSee('1.1.1. Municipal Budgets')
-            ->assertSee('1.1.1.1. Ward Grants');
+            ->assertSee('1.1.1.1. Municipal Budgets')
+            ->assertSee('1.1.1.1.1. Ward Grants');
 
         $this->put(route('admin.nodes.update', $root), [
             'title' => 'Chapter One',
@@ -399,19 +399,19 @@ class PublishingWorkflowTest extends TestCase
         $this->getJson('/api/books/a-research-book')
             ->assertOk()
             ->assertJsonPath('data.outline_nodes.0.index_number', '1')
-            ->assertJsonPath('data.outline_nodes.0.children.0.index_number', '1')
-            ->assertJsonPath('data.outline_nodes.0.children.0.children.0.index_number', '1.1');
+            ->assertJsonPath('data.outline_nodes.0.children.0.index_number', '1.1')
+            ->assertJsonPath('data.outline_nodes.0.children.0.children.0.index_number', '1.1.1');
         $this->getJson('/api/books/a-research-book/reader')
             ->assertOk()
             ->assertJsonPath('data.nodes.0.index_number', '1')
-            ->assertJsonPath('data.nodes.0.children.0.index_number', '1')
-            ->assertJsonPath('data.nodes.0.children.0.children.0.index_number', '1.1')
-            ->assertJsonPath('data.nodes.0.children.0.children.0.children.0.index_number', '1.1.1')
-            ->assertJsonPath('data.nodes.0.children.0.children.0.children.0.children.0.index_number', '1.1.1.1');
+            ->assertJsonPath('data.nodes.0.children.0.index_number', '1.1')
+            ->assertJsonPath('data.nodes.0.children.0.children.0.index_number', '1.1.1')
+            ->assertJsonPath('data.nodes.0.children.0.children.0.children.0.index_number', '1.1.1.1')
+            ->assertJsonPath('data.nodes.0.children.0.children.0.children.0.children.0.index_number', '1.1.1.1.1');
         $this->getJson('/api/books/a-research-book/reader/nodes/'.$wardGrants->id)
             ->assertOk()
             ->assertJsonPath('data.depth', 5)
-            ->assertJsonPath('data.index_number', '1.1.1.1');
+            ->assertJsonPath('data.index_number', '1.1.1.1.1');
         $this->getJson('/api/books/a-research-book')
             ->assertOk()
             ->assertJsonMissingPath('data.source_document_path')
@@ -491,14 +491,14 @@ class PublishingWorkflowTest extends TestCase
         $indexes = $book->nodeIndexMap();
         $this->assertSame('1', $indexes[$firstChapter->id]);
         $this->assertSame('2', $indexes[$secondChapter->id]);
-        $this->assertSame('1', $indexes[$section->id]);
-        $this->assertSame('1.1', $indexes[$subsection->id]);
+        $this->assertSame('2.1', $indexes[$section->id]);
+        $this->assertSame('2.1.1', $indexes[$subsection->id]);
 
         $secondChapter->update(['sort_order' => 5]);
         $indexes = $book->nodeIndexMap();
         $this->assertSame('1', $indexes[$secondChapter->id]);
-        $this->assertSame('1', $indexes[$section->id]);
-        $this->assertSame('1.1', $indexes[$subsection->id]);
+        $this->assertSame('1.1', $indexes[$section->id]);
+        $this->assertSame('1.1.1', $indexes[$subsection->id]);
         $this->assertSame('2', $indexes[$firstChapter->id]);
 
         $secondChapter->delete();
@@ -532,7 +532,7 @@ class PublishingWorkflowTest extends TestCase
 
         $newNode = $book->nodes()->where('title', 'Level Eight')->firstOrFail();
         $this->assertSame(8, $newNode->depth);
-        $this->assertSame('1.1.1.1.1.1.1', $book->nodeIndexMap()[$newNode->id]);
+        $this->assertSame('1.1.1.1.1.1.1.1', $book->nodeIndexMap()[$newNode->id]);
         $this->get(route('admin.nodes.create', ['book' => $book->id, 'parent_id' => $parent->id]))
             ->assertOk()
             ->assertSee('data-depth="7"', false)
@@ -541,14 +541,14 @@ class PublishingWorkflowTest extends TestCase
         $this->get(route('admin.books.preview', $book))
             ->assertOk()
             ->assertSee('role="heading" aria-level="9"', false)
-            ->assertSee('1.1.1.1.1.1.1. Level Eight');
+            ->assertSee('1.1.1.1.1.1.1.1. Level Eight');
 
         $book->update(['publication_status' => 'published']);
         $deepNodePath = 'data.nodes.0'.str_repeat('.children.0', 7);
         $this->getJson('/api/books/deep-outline/reader')
             ->assertOk()
             ->assertJsonPath($deepNodePath.'.depth', 8)
-            ->assertJsonPath($deepNodePath.'.index_number', '1.1.1.1.1.1.1');
+            ->assertJsonPath($deepNodePath.'.index_number', '1.1.1.1.1.1.1.1');
     }
 
     public function test_book_creation_form_does_not_offer_document_upload(): void
