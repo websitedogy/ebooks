@@ -4290,7 +4290,7 @@ function ContactPage() {
                     </a>
                     <div className="contact-channel">
                         <span className="contact-channel-icon"><MapPin size={20} /></span>
-                        <span><strong>Location</strong><small>Khammam, Telangana, India</small></span>
+                        <span><strong>Location</strong><small>Hyderabad, Telangana, India</small></span>
                     </div>
                 </div>
                 <div className="contact-form-column">
@@ -4574,8 +4574,7 @@ function Footer({
                             <span>RASA <em>Ebooks</em></span>
                         </button>
                         <h2 id="footer-about-heading">About RASA Ebooks</h2>
-                        <p><strong>{settings.imprint_name}</strong> (<a href={settings.ebook_portal}>{settings.ebook_portal}</a>) is the academic book publishing imprint of <strong>{settings.publisher_name}</strong> (<a href={settings.publisher_website}>{settings.publisher_website}</a>).</p>
-                        <p className="footer-doi">Crossref DOI Prefix: <strong>{settings.doi_prefix}</strong></p>
+                        <p><strong>{settings.imprint_name}</strong> is the academic book publishing imprint of <strong>{settings.publisher_name}</strong>.</p>
                     </section>
                     <nav className="footer-column" aria-label="Footer navigation">
                         <strong>Navigation</strong>
@@ -4595,7 +4594,7 @@ function Footer({
                         <button onClick={onContact}>Contact RASA Ebooks</button>
                         <a href="mailto:support@rasaedu.org"><Mail size={18} /><span>support@rasaedu.org</span></a>
                         <a href="tel:+919876543210"><Phone size={18} /><span>+91 98765 43210</span></a>
-                        <span className="footer-location"><MapPin size={18} /><span>Khammam, Telangana, India</span></span>
+                        <span className="footer-location"><MapPin size={18} /><span>Hyderabad, Telangana, India</span></span>
                     </div>
                 </div>
             </div>
