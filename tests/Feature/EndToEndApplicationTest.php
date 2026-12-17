@@ -375,6 +375,10 @@ class EndToEndApplicationTest extends TestCase
         $this->get('/authors/dr-elena-vance')
             ->assertOk()
             ->assertSee('Dr. Elena Vance');
+
+        $this->getJson('/api/categories/science')
+            ->assertOk()
+            ->assertJsonPath('data.books.0.author_profiles.0.email', 'elena.private@example.test');
     }
 
     private function createPublishedBookWithChapter(string $slug = 'e2e-test-book', string $category = 'Science'): Book

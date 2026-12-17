@@ -778,13 +778,14 @@ class FrontendPayloadService
                 'name' => $c->full_name,
                 'slug' => Str::slug((string) $c->full_name),
                 'orcid_id' => $c->orcid_id,
+                'email' => $c->email,
             ])
             ->filter(fn (array $item) => $item['slug'] !== '')
             ->values()
             ->all();
         if ($authorProfiles === []) {
             $authorProfiles = collect(preg_split('/[\r\n;]+/', (string) $book->author, -1, PREG_SPLIT_NO_EMPTY) ?: [])
-                ->map(fn (string $name) => ['name' => trim($name), 'slug' => Str::slug(trim($name)), 'orcid_id' => null])
+                ->map(fn (string $name) => ['name' => trim($name), 'slug' => Str::slug(trim($name)), 'orcid_id' => null, 'email' => null])
                 ->filter(fn (array $item) => $item['name'] !== '' && $item['slug'] !== '')
                 ->values()
                 ->all();

@@ -63,7 +63,7 @@ type Book = {
     cover_webp_url?: string | null;
     cover_alt_text: string | null;
     category_slug?: string;
-    author_profiles?: Array<{ name: string; slug: string; orcid_id?: string | null }>;
+    author_profiles?: Array<{ name: string; slug: string; orcid_id?: string | null; email?: string | null }>;
     seo_title?: string | null;
     meta_description?: string | null;
     canonical_url?: string | null;
@@ -1741,19 +1741,37 @@ function HomePage(props: {
     );
 }
 
+function splitAuthorNames(rawAuthor?: string | null): string[] {
+    return (rawAuthor ?? '').split(/\r?\n|;/).map((n) => n.trim()).filter(Boolean);
+}
+
+function authorListSeparator(index: number, total: number): string {
+    if (index <= 0) return '';
+    if (total === 2) return ' and ';
+    return index === total - 1 ? ', and ' : ', ';
+}
+
+function formatBookAuthorsText(book: Book): string {
+    const names = book.author_profiles?.length
+        ? book.author_profiles.map((ap) => ap.name.trim()).filter(Boolean)
+        : splitAuthorNames(book.author);
+    if (!names.length) return book.author;
+    return names.map((name, idx) => `${authorListSeparator(idx, names.length)}${name}`).join('');
+}
+
 function LatestReleaseGrid({ books, onOpen, onRead, priorityFirst = false }: { books: Book[]; onOpen: (book: Book) => void; onRead: (book: Book) => void; priorityFirst?: boolean }) {
     return (
         <div className="book-grid latest-release-grid">
             {books.map((book, index) => (
                 <article className="book-card latest-book-card" key={book.id}>
                     <div className="cover-wrap">
-                        <a className="latest-cover-button" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))} aria-label={`Read ${book.title}`}>
+                        <a className="latest-cover-button" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))} aria-label={`View ${book.title}`}>
                             <BookCover book={book} width={145} height={188} priority={priorityFirst && index === 0} />
                         </a>
                     </div>
                     <div className="book-info">
-                        <a className="book-title" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))}>{book.title}</a>
-                        <div className="book-author">{book.author}</div>
+                        <a className="book-title" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>{book.title}</a>
+                        <div className="book-author">{formatBookAuthorsText(book)}</div>
                         <div className="latest-release-year">{book.published_year}</div>
                         <a className="button-outline latest-view-button" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>View Book</a>
                     </div>
@@ -1793,7 +1811,7 @@ function BookCover({ book, width = 205, height = 290, priority = false }: { book
 
     return (
         <div className={`cover cover-${book.cover_color}`}>
-            <span className="cover-label">RASA · {book.content_type}</span><strong>{book.title}</strong><small>{book.author}</small>
+            <span className="cover-label">RASA · {book.content_type}</span><strong>{book.title}</strong><small>{formatBookAuthorsText(book)}</small>
         </div>
     );
 }
@@ -2074,12 +2092,26 @@ function CatalogBookRow({
     onOpenAuthor?: (slug: string) => void;
 }) {
     const categorySlug = book.category_slug || slugify(book.category);
-    const authorProfiles: NonNullable<Book['author_profiles']> = book.author_profiles ?? book.author.split(/\r?\n|;/).map((n) => n.trim()).filter(Boolean).map((name) => ({ name, slug: slugify(name) }));
+    const authorProfiles: NonNullable<Book['author_profiles']> = book.author_profiles ?? splitAuthorNames(book.author).map((name) => ({ name, slug: slugify(name) }));
+    const emailByName = new Map<string, string>();
+    for (const contributor of [...(book.book_authors ?? []), ...(book.volume_editors ?? [])]) {
+        const key = contributor.full_name.trim().toLowerCase();
+        const email = contributor.email?.trim() ?? '';
+        if (key && email && !emailByName.has(key)) {
+            emailByName.set(key, email);
+        }
+    }
+    const authorEmails = authorProfiles
+        .map((ap) => ({
+            name: ap.name,
+            email: (ap.email?.trim() || emailByName.get(ap.name.trim().toLowerCase()) || '').trim(),
+        }))
+        .filter((entry) => entry.email !== '');
 
     return (
         <article className="catalog-book-row">
             <div className="catalog-row-artwork">
-                <a className="catalog-row-cover-button" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))} aria-label={`Read ${book.title}`}>
+                <a className="catalog-row-cover-button" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))} aria-label={`View ${book.title}`}>
                     <BookCover book={book} width={130} height={176} />
                 </a>
             </div>
@@ -2090,11 +2122,11 @@ function CatalogBookRow({
                         <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a>
                     ) : book.category}
                 </span>
-                <a className="book-title" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))}>{book.title}</a>
+                <a className="book-title" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>{book.title}</a>
                 <div className="book-author">
                     {authorProfiles.length > 0 && onOpenAuthor ? authorProfiles.map((ap, idx) => (
                         <span key={`${ap.slug}-${idx}`}>
-                            {idx > 0 && '; '}
+                            {authorListSeparator(idx, authorProfiles.length)}
                             <a
                                 className="detail-author-link"
                                 href={getOrcidUrl(ap.orcid_id) || getAuthorPath(ap.slug)}
@@ -2103,16 +2135,26 @@ function CatalogBookRow({
                                 onClick={getOrcidUrl(ap.orcid_id) ? undefined : (e) => handleSpaClick(e, () => onOpenAuthor(ap.slug))}
                             >{ap.name}</a>
                         </span>
-                    )) : book.author}
+                    )) : formatBookAuthorsText(book)}
                 </div>
+                {authorEmails.length > 0 && (
+                    <ul className="catalog-row-author-emails" aria-label="Author email addresses">
+                        {authorEmails.map((entry, idx) => (
+                            <li className="reader-author-email-row" key={`${entry.name}-email-${idx}`}>
+                                <Mail size={12} aria-hidden="true" />
+                                {authorProfiles.length > 1 && <span className="reader-author-email-name">{entry.name}:</span>}
+                                <a href={`mailto:${entry.email}`}>{entry.email}</a>
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 <div className="catalog-row-metadata">
                     <span><strong>Year</strong>{book.published_year}</span>
                     <span><strong>ISBN</strong>{book.isbn || 'Not provided'}</span>
                     <span><strong>Book DOI</strong>{book.doi || 'Not provided'}</span>
                 </div>
                 <div className="catalog-row-actions">
-                    <a className="button-primary" href={getBookReadPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onRead(book))}>Read Online <BookOpen size={15} /></a>
-                    <a className="button-outline" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>Book Details</a>
+                    <a className="button-primary" href={getBookPath(book.slug)} onClick={(e) => handleSpaClick(e, () => onOpen(book))}>View Book <BookOpen size={15} /></a>
                     <DownloadPdfButton book={book} />
                 </div>
             </div>
@@ -2425,12 +2467,12 @@ function getDoiUrl(rawDoi?: string | null): string {
 function renderContributorNames(people: Contributor[], fallback = '', showCorresponding = false, onOpenAuthor?: (slug: string) => void) {
     if (!people.length) {
         if (!fallback) return fallback;
-        const names = fallback.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
+        const names = splitAuthorNames(fallback);
         return names.map((name, idx) => {
             const authorSlug = slugify(name);
             return (
                 <span key={`${name}-${idx}`}>
-                    {idx > 0 && '; '}
+                    {authorListSeparator(idx, names.length)}
                     {onOpenAuthor && authorSlug ? (
                         <a className="detail-author-link" href={getAuthorPath(authorSlug)} onClick={(e) => handleSpaClick(e, () => onOpenAuthor(authorSlug))}>{name}</a>
                     ) : name}
@@ -2445,7 +2487,7 @@ function renderContributorNames(people: Contributor[], fallback = '', showCorres
 
         return (
             <span key={`${person.full_name}-${person.contributor_order}-${index}`}>
-                {index > 0 && '; '}
+                {authorListSeparator(index, people.length)}
                 {orcidUrl ? (
                     <a
                         className="detail-author-link"
@@ -2608,17 +2650,6 @@ function formatApa7ReferencesHtml(rawHtml: string): string {
     pushEntryNodes(inlineBucket);
 
     return output.innerHTML || rawHtml;
-}
-
-function ContributorProfiles({ heading, contributors, onOpenAuthor }: { heading: string; contributors: Contributor[]; onOpenAuthor?: (slug: string) => void }) {
-    if (!contributors.length) return null;
-
-    return (
-        <section className="contributor-profiles" aria-label={heading}>
-            <h3>{heading}</h3>
-            <ReaderInlineAuthors contributors={contributors} onOpenAuthor={onOpenAuthor} showBiosByDefault />
-        </section>
-    );
 }
 
 function ReaderInlineAuthors({
@@ -2790,7 +2821,8 @@ function DetailPage({
     const renderOutline = (nodes: ReaderNode[]) => nodes.map((node) => {
         const depth = Math.max(node.depth, 1);
         const fontSize = Math.max(11, 16 - ((depth - 1) * 0.6));
-        const { text } = splitIndexedTitle(node.title, node.index_number, node.depth);
+        const { prefix, text } = splitIndexedTitle(node.title, node.index_number, node.depth);
+        const prefixLabel = formatOutlinePrefixLabel(prefix, depth);
         const chapterHref = getChapterPath(book.slug, node.slug);
         return (
             <li key={node.id} className={`detail-outline-item detail-outline-item--level-${depth}`}>
@@ -2801,12 +2833,12 @@ function DetailPage({
                             className="detail-outline-link"
                             onClick={(event) => handleSpaClick(event, () => onReadNode(node.slug))}
                         >
-                            {node.index_number && <span className="detail-outline-index">{depth === 1 ? `Chapter ${node.index_number}:` : `${node.index_number}.`}</span>}
+                            {prefixLabel && <span className="detail-outline-index">{prefixLabel}</span>}
                             <span>{text}</span>
                         </a>
                     ) : (
                         <>
-                            {node.index_number && <span className="detail-outline-index">{depth === 1 ? `Chapter ${node.index_number}:` : `${node.index_number}.`}</span>}
+                            {prefixLabel && <span className="detail-outline-index">{prefixLabel}</span>}
                             <span>{text}</span>
                         </>
                     )}
@@ -2913,7 +2945,7 @@ function DetailPage({
                 </div>
             </section>
             <section className="detail-layout">
-                <div className="detail-cover"><BookCover book={book} width={205} height={290} priority /></div>
+                <div className="detail-cover"><BookCover book={book} width={190} height={270} priority /></div>
                 <div className="detail-copy">
                     <div className="eyebrow">{book.content_type} · <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></div>
                     <p className="detail-lead">{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}.`}</p>
@@ -2939,29 +2971,63 @@ function DetailPage({
                         <DownloadPdfButton book={book} />
                         <DownloadEpubButton book={book} />
                     </div>
+                    {(book.description ?? '').trim().length >= 300 && <AdSenseUnit placement="detail_in_content" />}
                 </div>
-            </section>
-            <section className="detail-tabs">
-                <div className="detail-tab-list" role="tablist" aria-label="Book information">
-                    {(['Overview', 'Contents', 'Citation'] as const).map((tab) => (
-                        <button key={tab} id={`book-tab-${tab.toLowerCase()}`} role="tab" aria-selected={activeTab === tab} aria-controls="book-tab-panel" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{tab}</button>
-                    ))}
-                </div>
-                <div className="detail-tab-panel" id="book-tab-panel" role="tabpanel" aria-labelledby={`book-tab-${activeTab.toLowerCase()}`}>
-                    {activeTab === 'Overview' && <><h2>About this book</h2><p>{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}.`}</p>{(book.description ?? '').trim().length >= 300 && <AdSenseUnit placement="detail_in_content" />}<p><strong>Subject:</strong> <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></p><p><strong>Publisher:</strong> {book.publisher_name}</p><p><strong>Imprint:</strong> {book.imprint_name}</p><p><strong>Country:</strong> {book.country}</p><p><strong>License:</strong> {book.license}</p><p><strong>Publisher website:</strong> <a href={book.publisher_website} target="_blank" rel="noreferrer">{book.publisher_website}</a></p>
-                        {book.book_type === 'edited' ? (
-                            <>
-                                <ContributorProfiles heading="Volume Editors" contributors={book.volume_editors ?? []} onOpenAuthor={onOpenAuthor} />
-                                <ContributorProfiles heading="Authors" contributors={book.book_authors ?? []} onOpenAuthor={onOpenAuthor} />
-                            </>
-                        ) : (
-                            <ContributorProfiles heading="Authors" contributors={book.book_authors ?? []} onOpenAuthor={onOpenAuthor} />
+                <aside className="detail-side-tabs" aria-label="Book details tabs">
+                    <div className="detail-side-tabs-header">
+                        <div className="detail-tab-list detail-tab-list--inline" role="tablist" aria-label="Book information">
+                            {(['Overview', 'Contents', 'Citation'] as const).map((tab) => (
+                                <button
+                                    key={tab}
+                                    type="button"
+                                    id={`book-tab-${tab.toLowerCase()}`}
+                                    role="tab"
+                                    aria-selected={activeTab === tab}
+                                    aria-controls="book-tab-panel"
+                                    className={activeTab === tab ? 'active' : ''}
+                                    onClick={() => setActiveTab(tab)}
+                                >
+                                    {tab}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="detail-tab-panel detail-tab-panel--inline detail-side-tab-panel" id="book-tab-panel" role="tabpanel" aria-labelledby={`book-tab-${activeTab.toLowerCase()}`}>
+                        {activeTab === 'Overview' && (
+                            <div className="detail-inline-section">
+                                <h2>About this book</h2>
+                                <div className="detail-overview-meta">
+                                    <p><strong>Subject:</strong> <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></p>
+                                    <p><strong>Publisher:</strong> {book.publisher_name}</p>
+                                    <p><strong>Imprint:</strong> {book.imprint_name}</p>
+                                    <p><strong>Country:</strong> {book.country}</p>
+                                    <p><strong>License:</strong> {book.license}</p>
+                                    <p><strong>Publisher website:</strong> <a href={book.publisher_website} target="_blank" rel="noreferrer">{book.publisher_website}</a></p>
+                                </div>
+                                {!!book.book_files?.length && <section className="detail-overview-files"><h3>Book Files</h3><ul>{book.book_files.map((file) => <li key={file.id}><a href={getAppPath(file.download_url)}>{file.title || file.category}: {file.original_name || 'Download file'}</a></li>)}</ul></section>}
+                            </div>
                         )}
-                        {!!book.book_files?.length && <section><h3>Book Files</h3><ul>{book.book_files.map((file) => <li key={file.id}><a href={getAppPath(file.download_url)}>{file.title || file.category}: {file.original_name || 'Download file'}</a></li>)}</ul></section>}
-                    </>}
-                    {activeTab === 'Contents' && <><h2>Contents</h2>{book.outline_nodes?.length ? <ol className="detail-outline-list">{renderOutline(book.outline_nodes)}</ol> : contents.length ? <ol>{contents.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ol> : <p>Table of contents information is not available for this title yet.</p>}</>}
-                    {activeTab === 'Citation' && <><h2>Citation</h2><label htmlFor="citation-style">Citation style</label><select id="citation-style" value={citationStyle} onChange={(event) => setCitationStyle(event.target.value)}>{citationStyles.map((style) => <option key={style}>{style}</option>)}</select><p>{formatBookCitation(book, citationStyle)}</p><p><strong>DOI:</strong> {doiUrl ? <a href={doiUrl} target="_blank" rel="noreferrer">{book.doi}</a> : 'Not provided'}</p><p><strong>ISBN:</strong> {book.isbn || 'Not provided'}</p><CitationExportLinks book={book} /></>}
-                </div>
+                        {activeTab === 'Contents' && (
+                            <div className="detail-inline-section">
+                                <h2>Contents</h2>
+                                {book.outline_nodes?.length ? <ol className="detail-outline-list">{renderOutline(book.outline_nodes)}</ol> : contents.length ? <ol>{contents.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ol> : <p>Table of contents information is not available for this title yet.</p>}
+                            </div>
+                        )}
+                        {activeTab === 'Citation' && (
+                            <div className="detail-inline-section detail-citation-inline">
+                                <h2>Citation</h2>
+                                <div className="detail-citation-control">
+                                    <label htmlFor="citation-style">Citation style</label>
+                                    <select id="citation-style" value={citationStyle} onChange={(event) => setCitationStyle(event.target.value)}>{citationStyles.map((style) => <option key={style}>{style}</option>)}</select>
+                                </div>
+                                <p className="detail-citation-text">{formatBookCitation(book, citationStyle)}</p>
+                                <p><strong>DOI:</strong> {doiUrl ? <a href={doiUrl} target="_blank" rel="noreferrer">{book.doi}</a> : 'Not provided'}</p>
+                                <p><strong>ISBN:</strong> {book.isbn || 'Not provided'}</p>
+                                <CitationExportLinks book={book} />
+                            </div>
+                        )}
+                    </div>
+                </aside>
             </section>
             {relatedBooks.length > 0 && (
                 <section className="section" style={{ paddingTop: 0 }}>
@@ -3044,15 +3110,110 @@ type ReaderContent = {
 type ReaderSearchResult = { id: number; title: string; node_type: string; depth: number; index_number?: string };
 type InlineHeading = { id: string; title: string; level: number };
 
-function splitIndexedTitle(title: string, indexNumber?: string, depth?: number): { prefix: string; text: string } {
+function formatOutlineDisplayNumber(indexNumber?: string, depth?: number): string {
     const num = indexNumber?.trim() ?? '';
-    if (!num) return { prefix: '', text: title };
+    if (!num) return '';
+    if ((depth ?? 1) >= 2 && num.startsWith('1.')) {
+        return num.slice(2);
+    }
+    return num;
+}
+
+function formatOutlinePrefixLabel(displayNum: string, depth?: number): string {
+    if (!displayNum) return '';
+    if ((depth ?? 1) === 1) return `Chapter ${displayNum}:`;
+    return displayNum.includes('.') ? displayNum : `${displayNum}.`;
+}
+
+function splitIndexedTitle(title: string, indexNumber?: string, depth?: number): { prefix: string; text: string } {
+    const rawNum = indexNumber?.trim() ?? '';
+    if (!rawNum) return { prefix: '', text: title };
     const legacyPrefix = depth === 1
         ? /^(?:chapter\s+\d+\b\s*[:.]?\s*|\d+\.\s*)/i
         : /^\d+(?:\.\d+)*\.?\s+/;
     const text = title.replace(legacyPrefix, '').trim();
 
-    return { prefix: num, text: text || title };
+    return { prefix: formatOutlineDisplayNumber(rawNum, depth), text: text || title };
+}
+
+const HEADING_NUMBER_PREFIX_RE = /^(?:\d{1,2}\.(?:\d{1,2}(?:\.\d{1,2})*)?\.?\s+)/;
+
+function rewriteHeadingNumber(heading: HTMLHeadingElement, formattedNum: string): string {
+    const rawTitle = heading.textContent?.trim() ?? '';
+    if (!rawTitle) return '';
+    const cleanTitle = rawTitle.replace(HEADING_NUMBER_PREFIX_RE, '').trim() || rawTitle;
+
+    const walker = heading.ownerDocument.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    let firstTextNode: Text | null = null;
+    while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        if ((node.nodeValue ?? '').trim() !== '') {
+            firstTextNode = node;
+            break;
+        }
+    }
+
+    if (firstTextNode && firstTextNode.nodeValue !== null) {
+        const leadingWs = firstTextNode.nodeValue.match(/^\s*/)?.[0] ?? '';
+        const stripped = firstTextNode.nodeValue.slice(leadingWs.length).replace(HEADING_NUMBER_PREFIX_RE, '');
+        firstTextNode.nodeValue = `${formattedNum} ${stripped}`;
+    } else {
+        heading.prepend(`${formattedNum} `);
+    }
+
+    return `${formattedNum} ${cleanTitle}`;
+}
+
+function buildIndexedChapterContent(
+    contentHtml: string,
+    nodeIndexNumber?: string,
+    outlineLevel = 1,
+): { html: string; headings: InlineHeading[] } {
+    const doc = new DOMParser().parseFromString(contentHtml ?? '', 'text/html');
+    const rawNum = nodeIndexNumber?.trim() ?? '';
+    const basePrefix = outlineLevel === 1
+        ? (rawNum === '1' ? '' : rawNum)
+        : formatOutlineDisplayNumber(rawNum, outlineLevel);
+    const shouldNumber = rawNum !== '';
+
+    let h2Count = 0;
+    let h3Count = 0;
+    let h4Count = 0;
+    const headings: InlineHeading[] = [];
+
+    for (const heading of Array.from(doc.body.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id], h4[id]'))) {
+        const level = Number(heading.tagName.slice(1));
+        const rawTitle = heading.textContent?.trim() ?? '';
+        if (!rawTitle) continue;
+
+        if (!shouldNumber) {
+            headings.push({ id: heading.id, title: rawTitle, level });
+            continue;
+        }
+
+        let formattedNum = '';
+        if (level === 2) {
+            h2Count += 1;
+            h3Count = 0;
+            h4Count = 0;
+            formattedNum = basePrefix ? `${basePrefix}.${h2Count}` : `${h2Count}.`;
+        } else if (level === 3) {
+            if (h2Count === 0) h2Count = 1;
+            h3Count += 1;
+            h4Count = 0;
+            formattedNum = basePrefix ? `${basePrefix}.${h2Count}.${h3Count}` : `${h2Count}.${h3Count}`;
+        } else {
+            if (h2Count === 0) h2Count = 1;
+            if (h3Count === 0) h3Count = 1;
+            h4Count += 1;
+            formattedNum = basePrefix ? `${basePrefix}.${h2Count}.${h3Count}.${h4Count}` : `${h2Count}.${h3Count}.${h4Count}`;
+        }
+
+        const updatedTitle = rewriteHeadingNumber(heading, formattedNum);
+        headings.push({ id: heading.id, title: updatedTitle || rawTitle, level });
+    }
+
+    return { html: doc.body.innerHTML, headings };
 }
 
 function flattenReaderNodes(nodes: ReaderNode[]): ReaderNode[] {
@@ -3367,29 +3528,22 @@ function ReaderPage({
     const headingText = outlineLevel === 1
         ? indexedContentTitle.text
         : (indexedContentTitle.prefix
-            ? `${indexedContentTitle.prefix}. ${indexedContentTitle.text}`
+            ? `${formatOutlinePrefixLabel(indexedContentTitle.prefix, content?.depth)} ${indexedContentTitle.text}`
             : indexedContentTitle.text);
     const getCsrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
     const hasRestoredInitialPosition = useRef(false);
-    const inlineHeadings = useMemo(() => {
-        if (!content) return [];
-        const document = new DOMParser().parseFromString(content.content_html ?? '', 'text/html');
+    const { chapterBodyHtml, inlineHeadings } = useMemo(() => {
+        if (!content) return { chapterBodyHtml: '', inlineHeadings: [] as InlineHeading[] };
+        const parsed = buildIndexedChapterContent(content.content_html ?? '', content.index_number, outlineLevel);
         const headings: InlineHeading[] = [];
         if (outlineLevel === 1 && content.abstract) headings.push({ id: 'chapter-abstract', title: 'Abstract', level: 2 });
-        Array.from(document.body.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id], h4[id]'))
-            .map((heading) => ({
-                id: heading.id,
-                title: heading.textContent?.trim() ?? '',
-                level: Number(heading.tagName.slice(1)),
-            }))
-            .filter((heading) => heading.title !== '')
-            .forEach((heading) => headings.push(heading));
+        headings.push(...parsed.headings);
         if (content.references_html) headings.push({ id: 'chapter-references', title: 'References', level: 2 });
         if (currentIndex === nodes.length - 1 && reader?.book.book_references) {
             headings.push({ id: 'book-references', title: 'Book-level References', level: 2 });
         }
-        return headings;
-    }, [content, currentIndex, nodes.length, reader?.book.book_references]);
+        return { chapterBodyHtml: parsed.html, inlineHeadings: headings };
+    }, [content, outlineLevel, currentIndex, nodes.length, reader?.book.book_references]);
 
     const formattedChapterReferencesHtml = useMemo(
         () => (content?.references_html ? formatApa7ReferencesHtml(content.references_html) : ''),
@@ -3741,6 +3895,7 @@ function ReaderPage({
             {items.map((node) => {
                 const { prefix, text } = splitIndexedTitle(node.title, node.index_number, node.depth);
                 const nodeLevel = Math.max(node.depth, 1);
+                const prefixLabel = formatOutlinePrefixLabel(prefix, nodeLevel);
                 const fontSize = `${Math.max(10, 13 - ((nodeLevel - 1) * 0.45))}px`;
                 const fontWeight = nodeLevel === 1 ? 700 : nodeLevel <= 3 ? 600 : 500;
                 return (
@@ -3749,7 +3904,7 @@ function ReaderPage({
                             <button
                                 className={`reader-toc-node reader-toc-node--level-${nodeLevel}${activePane === 'chapter' && node.id === currentNodeId ? ' active' : ''}`}
                                 style={{ fontSize, fontWeight }}
-                                title={prefix ? `${nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`} ${text}` : text}
+                                title={prefixLabel ? `${prefixLabel} ${text}` : text}
                                 aria-current={activePane === 'chapter' && node.id === currentNodeId ? 'page' : undefined}
                                 onClick={() => {
                                     selectNode(node.id);
@@ -3758,7 +3913,7 @@ function ReaderPage({
                                     }
                                 }}
                             >
-                                {prefix && <span className="reader-toc-num">{nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`}</span>}
+                                {prefixLabel && <span className="reader-toc-num">{prefixLabel}</span>}
                                 <span className="reader-toc-title">{text}</span>
                             </button>
                             {node.children.length > 0 && (
@@ -3979,7 +4134,7 @@ function ReaderPage({
                                                     ))}
                                                 </div>
                                             )}
-                                            <div className={`reader-content reader-content--outline-level-${outlineLevel}`} dangerouslySetInnerHTML={{ __html: content.content_html ?? '' }} />
+                                            <div className={`reader-content reader-content--outline-level-${outlineLevel}`} dangerouslySetInnerHTML={{ __html: chapterBodyHtml }} />
                                             {formattedChapterReferencesHtml && (
                                                 <section id="chapter-references" className="reader-references reader-references--apa7">
                                                     <h2>References</h2>
@@ -4026,16 +4181,17 @@ function ReaderPage({
                                             {searchResults.map((node) => {
                                                 const { prefix, text } = splitIndexedTitle(node.title, node.index_number, node.depth);
                                                 const nodeLevel = Math.max(node.depth, 1);
+                                                const prefixLabel = formatOutlinePrefixLabel(prefix, nodeLevel);
                                                 const fontSize = `${Math.max(10, 13 - ((nodeLevel - 1) * 0.45))}px`;
                                                 return (
                                                     <li className={`reader-toc-item--level-${nodeLevel}`} key={node.id} style={{ paddingLeft: `${Math.min((nodeLevel - 1) * 12, 48)}px` }}>
                                                         <button
                                                             className={`reader-toc-node--level-${nodeLevel}`}
                                                             style={{ fontSize }}
-                                                            title={prefix ? `${nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`} ${text}` : text}
+                                                            title={prefixLabel ? `${prefixLabel} ${text}` : text}
                                                             onClick={() => selectNode(node.id)}
                                                         >
-                                                            {prefix && <span className="reader-toc-num">{nodeLevel === 1 ? `Chapter ${prefix}:` : `${prefix}.`}</span>}
+                                                            {prefixLabel && <span className="reader-toc-num">{prefixLabel}</span>}
                                                             <span className="reader-toc-title">{text}</span>
                                                         </button>
                                                     </li>

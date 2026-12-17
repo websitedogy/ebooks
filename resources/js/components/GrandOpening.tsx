@@ -318,10 +318,6 @@ export function GrandOpening({ logoWebp, logoFallback, onComplete }: GrandOpenin
     // 3) 2.2s - 3.0s: Reveal "GRAND OPENING" + smaller serif "RASA Ebooks" + logo + CTA
     // 4) 2.35s & 2.75s: Immediate flowers & petals blast right over the opened Grand Opening page
     useEffect(() => {
-        const failsafeTimer = window.setTimeout(() => {
-            dismissOverlay(false);
-        }, 9500);
-
         let ctx: gsap.Context | null = null;
         try {
             ctx = gsap.context(() => {
@@ -381,18 +377,14 @@ export function GrandOpening({ logoWebp, logoFallback, onComplete }: GrandOpenin
                 }, undefined, 2.75);
                 tl.to(glowRef.current, { scale: 1.25, opacity: 0.45, duration: 1.1, ease: 'sine.out' }, 3.05);
 
-                // 3.1s: Show ENTER WEBSITE CTA button, then smoothly enter site at ~7.2s
+                // 3.1s: Show ENTER WEBSITE CTA button and wait until the visitor clicks to enter
                 tl.to(ctaRef.current, { autoAlpha: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(1.25)' }, 3.1);
-                tl.call(() => {
-                    dismissOverlay(false);
-                }, undefined, 7.2);
             }, overlayRef);
         } catch {
             dismissOverlay(true);
         }
 
         return () => {
-            window.clearTimeout(failsafeTimer);
             timelineRef.current?.kill();
             ctx?.revert();
         };
