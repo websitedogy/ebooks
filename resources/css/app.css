@@ -348,11 +348,12 @@ a { color: inherit; text-decoration: none; }
 .detail-cover .cover strong { font-size: 23px; }
 .detail-copy { padding-top: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .detail-side-tabs {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: #fff;
-    box-shadow: var(--shadow-sm);
-    padding: 16px 20px 22px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 0 0 32px;
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
@@ -370,33 +371,32 @@ a { color: inherit; text-decoration: none; }
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 18px;
     max-width: 100%;
-    padding: 4px;
-    border: 1px solid #e4dcc8;
-    border-radius: 999px;
-    background: #f6f2e8;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
 }
 .detail-side-tabs-header .detail-tab-list--inline button {
     min-height: 34px;
-    padding: 0 15px;
-    border: 1px solid transparent;
-    border-radius: 999px;
+    padding: 0 0 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: #5e6c80;
     font: 600 12.5px/1 var(--font-ui, 'DM Sans', sans-serif);
     letter-spacing: 0.01em;
     cursor: pointer;
-    transition: background .18s ease, color .18s ease, box-shadow .18s ease, border-color .18s ease;
+    transition: color .18s ease, border-color .18s ease;
 }
 .detail-side-tabs-header .detail-tab-list--inline button:hover {
     color: var(--navy);
 }
 .detail-side-tabs-header .detail-tab-list--inline button.active {
-    background: #fff;
-    border-color: #dfd5be;
     color: var(--navy);
-    box-shadow: 0 2px 8px rgba(18, 38, 63, 0.08), inset 0 -2px 0 var(--gold);
+    border-bottom-color: var(--gold);
 }
 .detail-side-tabs .detail-tab-panel--inline {
     min-height: 0;
@@ -885,13 +885,13 @@ a.contact-channel:hover { border-color: #d3bd8e; background: #fcfaf6; }
     .detail-cover .book-cover-image { width: auto; height: auto; max-width: 180px; max-height: 255px; }
     .detail-copy h1 { font-size: 38px; }
     .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .detail-side-tabs { grid-column: auto; padding: 14px 16px 18px; }
+    .detail-side-tabs { grid-column: auto; border-left: 0; padding: 0; }
     .detail-tabs { width: calc(100% - 36px); margin-bottom: 55px; }
     .detail-tab-list { padding: 0 10px; }
     .detail-tab-list button { min-height: 46px; padding: 0 12px; font-size: 11px; }
     .detail-tab-panel { min-height: 155px; padding: 21px 18px 25px; font-size: 15px; }
-    .detail-side-tabs-header .detail-tab-list--inline { padding: 3px; }
-    .detail-side-tabs-header .detail-tab-list--inline button { min-height: 32px; padding: 0 12px; font-size: 12px; }
+    .detail-side-tabs-header .detail-tab-list--inline { padding: 0; }
+    .detail-side-tabs-header .detail-tab-list--inline button { min-height: 32px; padding: 0 0 8px; font-size: 12px; }
     .detail-side-tabs .detail-tab-panel--inline { min-height: 0; padding: 0; }
     .proposal-banner-inner, .proposal-guidelines, .proposal-options, .proposal-browse-link { width: calc(100% - 36px); }
     .proposal-banner-inner { padding: 38px 0 32px; }
@@ -973,7 +973,7 @@ a.contact-channel:hover { border-color: #d3bd8e; background: #fcfaf6; }
     .detail-cover { min-height: 290px; }
     .detail-cover .cover { width: 174px; height: 245px; }
     .detail-cover .book-cover-image { width: auto; height: auto; max-width: 180px; max-height: 255px; }
-    .detail-side-tabs { grid-column: auto; padding: 14px 16px 18px; }
+    .detail-side-tabs { grid-column: auto; padding: 0; }
     .detail-tabs { margin-bottom: 55px; }
     .detail-tab-list { overflow-x: auto; padding: 0 10px; scrollbar-width: thin; }
     .detail-tab-list button { flex: 0 0 auto; min-height: 46px; padding: 0 12px; font-size: 11px; white-space: nowrap; }
@@ -2405,7 +2405,7 @@ body:has(.bjiks-home) .site-header {
 
 @media (max-width: 1080px) {
     .detail-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
-    .detail-side-tabs { grid-column: 1 / -1; }
+    .detail-side-tabs { grid-column: 1 / -1; border-left: 0; padding-left: 0; }
 }
 @media (max-width: 900px) {
     .bjiks-two-col {
@@ -2426,7 +2426,8 @@ body:has(.bjiks-home) .site-header {
     }
     .detail-side-tabs {
         grid-column: auto;
-        padding: 14px 16px 18px;
+        border-left: 0;
+        padding: 0;
     }
     .bjiks-container,
     .bjiks-hero-container {
