@@ -253,6 +253,8 @@ class PublishingWorkflowTest extends TestCase
             ->assertSee('Where this item should go')
             ->assertSee('Leave content blank for a heading-only entry')
             ->assertSee('Body content below this heading')
+            ->assertSee('name="references_html"', false)
+            ->assertSee('Chapter References')
             ->assertSee('Chapter authors and DOI inherit from the authored book.')
             ->assertSee('Publication Date')
             ->assertSee('Upload DOC or DOCX')
@@ -270,6 +272,7 @@ class PublishingWorkflowTest extends TestCase
         $chapterResponse = $this->post(route('admin.nodes.store', $book), [
             'title' => 'Chapter One',
             'content_html' => '<p>Chapter introduction.</p>',
+            'references_html' => '<p>Chapter source</p>',
             'chapter_document' => UploadedFile::fake()->create('chapter-one.docx', 10),
         ]);
         $root = $book->nodes()->where('title', 'Chapter One')->firstOrFail();
@@ -288,6 +291,7 @@ class PublishingWorkflowTest extends TestCase
         $this->actingAs($reader)->get($chapterDocumentUrl)->assertNotFound();
         $this->actingAs($admin);
         $this->assertSame(1, $root->depth);
+        $this->assertStringContainsString('Chapter source', (string) $root->references_html);
         $this->assertNull($root->citation_author);
         $this->assertNull($root->citation_doi);
         $this->get(route('admin.books.edit', $book))

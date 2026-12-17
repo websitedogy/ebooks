@@ -739,6 +739,7 @@ class PublishingController extends Controller
             'slug' => ['nullable', 'string', 'max:255'],
             'chapter_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'content_html' => ['nullable', 'string', 'max:200000'],
+            'references_html' => ['nullable', 'string', 'max:100000'],
             'abstract' => ['nullable', 'string', 'max:100000'],
             'keywords' => ['nullable', 'array', 'max:100'],
             'keywords.*' => ['required', 'string', 'max:100'],
@@ -767,6 +768,9 @@ class PublishingController extends Controller
         $this->assertValidPageRange($validated['page_start'] ?? null, $validated['page_end'] ?? null);
         $title = $validated['title'];
         $contentHtml = app(BookHtmlSanitizer::class)->sanitize($validated['content_html'] ?? '');
+        $referencesHtml = $depth === 1
+            ? app(BookHtmlSanitizer::class)->sanitize($validated['references_html'] ?? '')
+            : null;
         $sortOrder = $validated['sort_order'] ?? (($parent?->children()->max('sort_order') ?? $book->nodes()->whereNull('parent_id')->max('sort_order') ?? 0) + 1);
         $chapterAuthors = $book->book_type === 'edited' && $depth === 1 ? ($validated['chapter_authors'] ?? []) : [];
         if ($book->book_type === 'edited' && $depth === 1) {
@@ -781,6 +785,7 @@ class PublishingController extends Controller
             'sort_order' => $sortOrder,
             'depth' => $depth,
             'content_html' => $contentHtml,
+            'references_html' => $referencesHtml,
             'chapter_number' => $depth === 1 ? ($validated['chapter_number'] ?? $sortOrder) : null,
             'subtitle' => $validated['subtitle'] ?? null,
             'page_start' => $validated['page_start'] ?? null,
@@ -802,7 +807,7 @@ class PublishingController extends Controller
 
             return $node;
         });
-        $this->syncEditorImages($book, $node, [$contentHtml]);
+        $this->syncEditorImages($book, $node, [$contentHtml, $referencesHtml]);
         if ($book->book_type === 'edited' && $depth === 1) {
             $this->saveContributors($book, $node, 'author', $chapterAuthors);
         }

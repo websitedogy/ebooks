@@ -49,6 +49,8 @@ class SecurityAndEdgeCasesTest extends TestCase
         $this->assertStringNotContainsString('<script', (string) $node->content_html);
         $this->assertStringNotContainsString('<script', (string) $node->abstract);
         $this->assertStringContainsString('<strong>Key</strong>', (string) $node->abstract);
+        $this->assertStringContainsString('Ref', (string) $node->references_html);
+        $this->assertStringContainsString('link', (string) $node->references_html);
         $this->assertStringNotContainsString('javascript:', (string) $node->references_html);
     }
 

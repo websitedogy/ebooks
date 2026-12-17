@@ -87,6 +87,13 @@
                 <textarea id="new-content" name="content_html" rows="14" data-rich-text-editor data-outline-content data-image-upload-url="{{ route('admin.books.editor-images.store', $book) }}" placeholder="Write the text here.">{{ old('content_html') }}</textarea>
             </div>
 
+            <div data-chapter-only-fields @if(!$isRootHeading) hidden @endif style="margin-bottom:16px">
+                <label for="chapter-references">Chapter References <span class="field-optional">(Optional)</span></label>
+                <p class="muted" style="margin:0 0 8px;font-size:12px">Citations and DOI links shown after the chapter content.</p>
+                @error('references_html')<p class="error">{{ $message }}</p>@enderror
+                <textarea id="chapter-references" name="references_html" data-rich-text-editor data-image-upload-url="{{ route('admin.books.editor-images.store', $book) }}">{{ old('references_html') }}</textarea>
+            </div>
+
             @if($book->book_type === 'edited')
                 <div class="admin-form-section" data-chapter-only-fields @if(!$isRootHeading) hidden @endif>
                     <h3>Chapter Authors &amp; DOI <span class="required-mark">*</span></h3>
