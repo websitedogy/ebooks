@@ -2270,6 +2270,11 @@ body:has(.bjiks-home) .site-header {
     margin: 0;
     color: #555555;
 }
+.about-publisher-profile .bjiks-profile-row {
+    padding: 3px 0;
+    line-height: 1.25;
+    row-gap: 0;
+}
 .bjiks-profile-note {
     margin: 0;
     color: #555555;

@@ -1618,15 +1618,11 @@ function HomePage(props: {
                             <dl className="bjiks-profile-list">
                                 <div className="bjiks-profile-row">
                                     <dt>Publisher</dt>
-                                    <dd>{publisherSettings.publisher_name}</dd>
+                                    <dd>{publisherSettings.publisher_name.toUpperCase()}</dd>
                                 </div>
                                 <div className="bjiks-profile-row">
                                     <dt>Imprint</dt>
                                     <dd>{publisherSettings.imprint_name}</dd>
-                                </div>
-                                <div className="bjiks-profile-row">
-                                    <dt>DOI Prefix</dt>
-                                    <dd>{publisherSettings.doi_prefix}</dd>
                                 </div>
                                 <div className="bjiks-profile-row">
                                     <dt>Access &amp; License</dt>
@@ -1641,8 +1637,20 @@ function HomePage(props: {
                                     <dd>Interactive Online Reader, PDF &amp; EPUB</dd>
                                 </div>
                                 <div className="bjiks-profile-row">
-                                    <dt>Headquarters</dt>
-                                    <dd>{publisherSettings.country}</dd>
+                                    <dt>Corporate Identity Number (CIN)</dt>
+                                    <dd>U85500TS2026PTC214657</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Registered Office Address</dt>
+                                    <dd>H. No.: 12-1-503/38, Laxminagar, Lalapet, Secunderabad, Hyderabad, Telangana, India. PIN code: 500017.</dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Publisher Support Email</dt>
+                                    <dd><a href="mailto:support@rasaedu.org">support@rasaedu.org</a></dd>
+                                </div>
+                                <div className="bjiks-profile-row">
+                                    <dt>Website</dt>
+                                    <dd><a href="https://ebooks.rasaedu.org" target="_blank" rel="noreferrer">ebooks.rasaedu.org</a></dd>
                                 </div>
                             </dl>
                             <h4>Continuous Book Publishing</h4>
@@ -4257,6 +4265,52 @@ function AboutPage({ onBrowse, settings }: { onBrowse: () => void; settings: Pub
                 <section>
                     <h2>Who We Are</h2>
                     <p><strong>{settings.imprint_name}</strong> (<a href={settings.ebook_portal} target="_blank" rel="noreferrer">{settings.ebook_portal}</a>) is the academic book publishing imprint of <strong>{settings.publisher_name}</strong> (<a href={settings.publisher_website} target="_blank" rel="noreferrer">{settings.publisher_website}</a>). Designed to advance global scholarly communication, this portal provides an international, peer-reviewed digital publishing platform for high-impact academic books across all disciplines.</p>
+                </section>
+                <section className="bjiks-content-block bjiks-profile-block about-publisher-profile">
+                    <h3>About RASA Ebooks</h3>
+                    <dl className="bjiks-profile-list">
+                        <div className="bjiks-profile-row">
+                            <dt>Publisher</dt>
+                            <dd>{settings.publisher_name.toUpperCase()}</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Imprint</dt>
+                            <dd>{settings.imprint_name}</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Access &amp; License</dt>
+                            <dd>Open Access · {settings.default_license}</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Publication Types</dt>
+                            <dd>Authored Books, Monographs &amp; Edited Volumes</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Available Formats</dt>
+                            <dd>Interactive Online Reader, PDF &amp; EPUB</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Corporate Identity Number (CIN)</dt>
+                            <dd>U85500TS2026PTC214657</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Registered Office Address</dt>
+                            <dd>H. No.: 12-1-503/38, Laxminagar, Lalapet, Secunderabad, Hyderabad, Telangana, India. PIN code: 500017.</dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Publisher Support Email</dt>
+                            <dd><a href="mailto:support@rasaedu.org">support@rasaedu.org</a></dd>
+                        </div>
+                        <div className="bjiks-profile-row">
+                            <dt>Website</dt>
+                            <dd><a href="https://ebooks.rasaedu.org" target="_blank" rel="noreferrer">ebooks.rasaedu.org</a></dd>
+                        </div>
+                    </dl>
+                    <h4>Continuous Book Publishing</h4>
+                    <p className="bjiks-profile-note">
+                        Authors and academic editors are invited to submit monograph and edited volume proposals year-round.{' '}
+                        <a href={getProposalPath()}>Submit a book proposal →</a>
+                    </p>
                 </section>
                 <section>
                     <h2>Our 100% Open Access Mission</h2>
