@@ -1345,6 +1345,11 @@ main.page-shell:has(.hierarchical-reader) {
     border-radius: 4px;
     flex-shrink: 0;
 }
+.reader-meta-publisher-brand > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+}
 .reader-sidebar-shell {
     position: sticky;
     top: 96px;

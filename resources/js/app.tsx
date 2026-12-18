@@ -3590,7 +3590,7 @@ function ReaderPage({
     const displayDoi = content?.citation_doi || metaBook?.doi || book.doi || '';
     const displayDoiUrl = getDoiUrl(displayDoi);
     const displayLicense = metaBook?.license || book.license || 'Open Access';
-    const displayImprint = metaBook?.imprint_name || book.imprint_name || metaBook?.publisher_name || book.publisher_name || 'RASA Ebooks';
+    const displayPublisherName = metaBook?.publisher_name || book.publisher_name || publisherSettings.publisher_name;
     const citationStylesList = metaBook?.citation_styles?.length
         ? metaBook.citation_styles
         : (book.citation_styles?.length ? book.citation_styles : publisherSettings.citation_styles);
@@ -4022,7 +4022,7 @@ function ReaderPage({
                                         <source srcSet={logoWebp} type="image/webp" />
                                         <img src={logoFallback} alt="" width={28} height={28} loading="lazy" decoding="async" />
                                     </picture>
-                                    <span>{displayImprint}</span>
+                                    <span>{displayPublisherName}</span>
                                 </div>
                             </div>
                         </aside>
