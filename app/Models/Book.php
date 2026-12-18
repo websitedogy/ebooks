@@ -21,6 +21,7 @@ class Book extends Model
         'content_type',
         'book_type',
         'description',
+        'about_book',
         'cover_color',
         'subtitle',
         'publication_date',

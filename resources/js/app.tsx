@@ -56,6 +56,7 @@ type Book = {
     category: string;
     content_type: 'Book' | 'Journal';
     description: string;
+    about_book: string | null;
     cover_color: string;
     isbn: string | null;
     doi: string | null;
@@ -3009,6 +3010,7 @@ function DetailPage({
                         {activeTab === 'Overview' && (
                             <div className="detail-inline-section">
                                 <h2>About this book</h2>
+                                {book.about_book?.trim() && <p className="detail-about-book-text">{book.about_book}</p>}
                                 <div className="detail-overview-meta">
                                     <p><strong>Subject:</strong> <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></p>
                                     <p><strong>Publisher:</strong> {book.publisher_name}</p>

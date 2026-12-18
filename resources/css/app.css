@@ -407,11 +407,19 @@ a { color: inherit; text-decoration: none; }
 }
 .detail-overview-meta {
     display: grid;
-    gap: 7px;
+    gap: 3px;
     font-size: 14px;
-    line-height: 1.65;
+    line-height: 1.4;
     color: #596779;
     min-width: 0;
+    overflow-wrap: anywhere;
+}
+.detail-about-book-text {
+    margin: 0 0 12px;
+    color: #596779;
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-line;
     overflow-wrap: anywhere;
 }
 .detail-overview-meta p { margin: 0; }

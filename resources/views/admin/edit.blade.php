@@ -8,7 +8,7 @@
     <div class="admin-dashboard-header" style="margin-bottom:8px">
         <div>
             <h1 style="margin:0 0 4px">{{ $book->title }}</h1>
-            <p class="muted" style="margin:0">{{ config('rasa_publishing.book_types.'.$book->book_type, ucfirst($book->book_type)) }} · {{ $nodes->count() }} {{ \Illuminate\Support\Str::plural('chapter', $nodes->count()) }} · {{ $sectionCount }} total {{ \Illuminate\Support\Str::plural('item', $sectionCount) }}</p>
+            <p class="muted" style="margin:0">{{ config('rasa_publishing.book_types.'.$book->book_type, ucfirst($book->book_type)) }} · {{ $chapterOptions->count() }} {{ \Illuminate\Support\Str::plural('chapter', $chapterOptions->count()) }} · {{ $sectionCount }} total {{ \Illuminate\Support\Str::plural('item', $sectionCount) }}</p>
         </div>
     </div>
 
@@ -16,7 +16,7 @@
         'book' => $book,
         'historyCount' => $historyCount,
         'addChapterUrl' => route('admin.nodes.create', $book),
-        'nextChapterNumber' => $nodes->count() + 1,
+        'nextChapterNumber' => $chapterOptions->count() + 1,
     ])
 
     @if($errors->any())
@@ -30,11 +30,26 @@
         <form id="book-action-archive" method="post" action="{{ route('admin.books.archive', $book) }}" hidden>@csrf</form>
     @endif
 
-    <section class="card outline-card" aria-label="Book table of contents">
+    <section id="chapter-editor" class="card outline-card" aria-label="Book table of contents">
         <div class="outline-card-head">
             <div>
                 <h2>Book Outline ({{ $sectionCount }})</h2>
             </div>
+            <form class="outline-filter" method="get" action="{{ route('admin.books.edit', $book) }}#chapter-editor">
+                <label for="outline-chapter-filter">Filter by chapter</label>
+                <select id="outline-chapter-filter" name="chapter">
+                    <option value="">All chapters</option>
+                    @foreach($chapterOptions as $chapterOption)
+                        <option value="{{ $chapterOption->id }}" {{ (string) $selectedChapterId === (string) $chapterOption->id ? 'selected' : '' }}>
+                            Chapter {{ $nodeIndexMap[$chapterOption->id] ?? '' }}: {{ $chapterOption->title }}
+                        </option>
+                    @endforeach
+                </select>
+                <button class="button secondary" type="submit">Apply</button>
+                @if($selectedChapterId)
+                    <a class="button secondary" href="{{ route('admin.books.edit', $book) }}#chapter-editor">Show all</a>
+                @endif
+            </form>
         </div>
         @if($nodes->isEmpty())
             <div style="padding:24px;border:1.5px dashed #bfd3f2;border-radius:12px;background:#f8fbff;text-align:center">

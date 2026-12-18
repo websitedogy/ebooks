@@ -277,21 +277,53 @@ class PublishingController extends Controller
         return view('admin.materials.edit', compact('book', 'preliminaryPages', 'bookReferences', 'preliminaryHistory'));
     }
 
-    public function edit(Book $book): View
+    public function edit(Request $request, Book $book): View
     {
-        $relations = [$this->nestedChildrenRelation(), 'media'];
+        $relations = ['media'];
         $childrenPath = 'children';
         for ($depth = 0; $depth < 9; $depth++) {
+            $relations[$childrenPath] = static function ($query): void {
+                $query->reorder()->orderByDesc('sort_order')->orderByDesc('id');
+            };
             $relations[] = $childrenPath.'.media';
             $childrenPath .= '.children';
         }
-        $nodes = $book->nodes()->with($relations)->whereNull('parent_id')->orderBy('sort_order')->get();
+        $chapterOptions = $book->nodes()
+            ->whereNull('parent_id')
+            ->reorder()
+            ->orderByDesc('sort_order')
+            ->orderByDesc('id')
+            ->get(['id', 'title', 'sort_order']);
+        $requestedChapterId = filter_var($request->query('chapter'), FILTER_VALIDATE_INT);
+        $selectedChapter = $requestedChapterId === false
+            ? null
+            : $chapterOptions->firstWhere('id', $requestedChapterId);
+        $selectedChapterId = $selectedChapter ? $selectedChapter->id : null;
+        $nodesQuery = $book->nodes()
+            ->with($relations)
+            ->whereNull('parent_id')
+            ->reorder()
+            ->orderByDesc('sort_order')
+            ->orderByDesc('id');
+        if ($selectedChapter) {
+            $nodesQuery->whereKey($selectedChapter->id);
+        }
+        $nodes = $nodesQuery->get();
         $nodeIndexMap = $book->nodeIndexMap();
         $doiPrefix = $book->doi_prefix ?: PublisherSetting::current()->doi_prefix;
         $historyCount = $book->nodeRevisions()->count();
         $sectionCount = $book->nodes()->count();
 
-        return view('admin.edit', compact('book', 'nodes', 'nodeIndexMap', 'doiPrefix', 'historyCount', 'sectionCount'));
+        return view('admin.edit', compact(
+            'book',
+            'nodes',
+            'nodeIndexMap',
+            'doiPrefix',
+            'historyCount',
+            'sectionCount',
+            'chapterOptions',
+            'selectedChapterId',
+        ));
     }
 
     public function createNode(Request $request, Book $book): View
@@ -444,6 +476,7 @@ class PublishingController extends Controller
             'publication_date' => ['nullable', 'date'],
             'published_year' => ['nullable', 'required_without:publication_date', 'integer', 'min:1000', 'max:9999'],
             'category' => ['required', 'string', 'max:120'],
+            'about_book' => ['nullable', 'string', 'max:2000'],
             'edition_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'volume_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'issue_number' => ['nullable', 'integer', 'min:1', 'max:65535'],

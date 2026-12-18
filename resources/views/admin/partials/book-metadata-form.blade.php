@@ -42,6 +42,12 @@
                 @endif
                 @error('category')<p class="error">{{ $message }}</p>@enderror
             </div>
+            <div class="about-book-field">
+                <label for="edit-about-book">About this book <span class="field-optional">(Optional)</span></label>
+                <textarea id="edit-about-book" name="about_book" rows="4" maxlength="2000" placeholder="Add the description shown in the book Overview.">{{ old('about_book', $book->about_book) }}</textarea>
+                <small class="muted">Shown in the Overview tab under About this book.</small>
+                @error('about_book')<p class="error">{{ $message }}</p>@enderror
+            </div>
             <div>
                 <label for="edit-book-type">Book Type <span class="required-mark">*</span></label>
                 <select id="edit-book-type" name="book_type" data-book-type required>

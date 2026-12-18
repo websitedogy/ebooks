@@ -241,11 +241,13 @@ class PublishingWorkflowTest extends TestCase
         ])->assertSessionHasErrors(['cover_alt_text']);
         $this->assertDatabaseMissing('books', ['title' => 'Book Without Cover Description']);
 
+        $aboutBookText = 'This book examines the future of human civilization through inclusive development.';
         $response = $this->post(route('admin.books.store'), [
             'title' => 'A Research Book',
             'author' => 'A. Researcher',
             'published_year' => 2026,
             'category' => 'History',
+            'about_book' => $aboutBookText,
             'isbn' => '978-1-23456-789-0',
             'doi' => '10.67511/research-book',
             'cover_alt_text' => 'A blue cover with a white open-book illustration',
@@ -258,7 +260,22 @@ class PublishingWorkflowTest extends TestCase
         $this->assertSame('A blue cover with a white open-book illustration', $book->fresh()->cover_alt_text);
         $this->assertSame('Book', $book->fresh()->content_type);
         $this->assertSame('', $book->fresh()->description);
+        $this->assertSame($aboutBookText, $book->fresh()->about_book);
         $this->assertNull($book->fresh()->source_document_path);
+        $this->get(route('admin.books.details.edit', $book))
+            ->assertOk()
+            ->assertSee('name="about_book"', false)
+            ->assertSee($aboutBookText);
+        $updatedAboutBookText = 'This updated overview is managed in the admin book details.';
+        $this->put(route('admin.books.update', $book), [
+            'title' => $book->title,
+            'author' => $book->author,
+            'book_type' => $book->book_type,
+            'published_year' => $book->published_year,
+            'category' => $book->category,
+            'about_book' => $updatedAboutBookText,
+        ])->assertRedirect(route('admin.books.details.edit', $book));
+        $this->assertSame($updatedAboutBookText, $book->fresh()->about_book);
         $this->assertStringStartsWith('book-covers/'.$book->id.'/', $book->fresh()->cover_image);
         Storage::disk('publishing_private')->assertExists($book->fresh()->cover_image);
         $this->assertDatabaseMissing('book_processing_runs', ['book_id' => $book->id]);
@@ -476,6 +493,7 @@ class PublishingWorkflowTest extends TestCase
         $this->getJson('/api/books/101')
             ->assertOk()
             ->assertJsonMissingPath('data.source_document_path')
+            ->assertJsonPath('data.about_book', $updatedAboutBookText)
             ->assertJsonPath('data.cover_image', route('books.cover', $book));
         $this->getJson('/api/books/101/reader')
             ->assertOk()
@@ -564,6 +582,83 @@ class PublishingWorkflowTest extends TestCase
 
         $secondChapter->delete();
         $this->assertSame('1', $book->nodeIndexMap()[$firstChapter->id]);
+    }
+
+    public function test_admin_outline_filters_by_chapter_and_shows_siblings_in_descending_order(): void
+    {
+        $admin = User::factory()->create(['name' => 'Outline Admin', 'username' => 'outline-admin']);
+        $admin->forceFill(['is_admin' => true])->save();
+        $book = Book::create($this->bookAttributes('filtered-outline', 'review'));
+        $firstChapter = BookNode::create([
+            'book_id' => $book->id,
+            'title' => 'First chapter',
+            'slug' => 'first-chapter',
+            'node_type' => 'chapter',
+            'sort_order' => 10,
+            'depth' => 1,
+        ]);
+        $secondChapter = BookNode::create([
+            'book_id' => $book->id,
+            'title' => 'Second chapter',
+            'slug' => 'second-chapter',
+            'node_type' => 'chapter',
+            'sort_order' => 20,
+            'depth' => 1,
+        ]);
+        $olderTopic = BookNode::create([
+            'book_id' => $book->id,
+            'parent_id' => $firstChapter->id,
+            'title' => 'Older topic',
+            'slug' => 'older-topic',
+            'node_type' => 'section',
+            'sort_order' => 10,
+            'depth' => 2,
+        ]);
+        BookNode::create([
+            'book_id' => $book->id,
+            'parent_id' => $firstChapter->id,
+            'title' => 'Newer topic',
+            'slug' => 'newer-topic',
+            'node_type' => 'section',
+            'sort_order' => 20,
+            'depth' => 2,
+        ]);
+        BookNode::create([
+            'book_id' => $book->id,
+            'parent_id' => $olderTopic->id,
+            'title' => 'Nested subtopic',
+            'slug' => 'nested-subtopic',
+            'node_type' => 'subsection',
+            'sort_order' => 10,
+            'depth' => 3,
+        ]);
+        BookNode::create([
+            'book_id' => $book->id,
+            'parent_id' => $secondChapter->id,
+            'title' => 'Other chapter topic',
+            'slug' => 'other-chapter-topic',
+            'node_type' => 'section',
+            'sort_order' => 10,
+            'depth' => 2,
+        ]);
+
+        $this->actingAs($admin);
+        $allChaptersHtml = $this->get(route('admin.books.edit', $book))->assertOk()->getContent();
+        $this->assertStringContainsString('Filter by chapter', $allChaptersHtml);
+        $this->assertSame(1, preg_match('/<tbody>(.*?)<\/tbody>/s', $allChaptersHtml, $allChaptersRows));
+        $this->assertTrue(strpos($allChaptersRows[1], 'Second chapter') < strpos($allChaptersRows[1], 'First chapter'));
+        $this->assertTrue(strpos($allChaptersRows[1], 'Newer topic') < strpos($allChaptersRows[1], 'Older topic'));
+
+        $filteredHtml = $this->get(route('admin.books.edit', $book).'?chapter='.$firstChapter->id)
+            ->assertOk()
+            ->assertSee('value="'.$firstChapter->id.'" selected', false)
+            ->getContent();
+        $this->assertSame(1, preg_match('/<tbody>(.*?)<\/tbody>/s', $filteredHtml, $filteredRows));
+        $this->assertStringContainsString('Older topic', $filteredRows[1]);
+        $this->assertStringContainsString('Newer topic', $filteredRows[1]);
+        $this->assertStringContainsString('Nested subtopic', $filteredRows[1]);
+        $this->assertStringNotContainsString('Second chapter', $filteredRows[1]);
+        $this->assertStringNotContainsString('Other chapter topic', $filteredRows[1]);
     }
 
     public function test_admin_can_create_and_number_outline_levels_beyond_h5(): void
