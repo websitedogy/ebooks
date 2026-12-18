@@ -1,4 +1,5 @@
 @php($indexNumber = $nodeIndexMap[$node->id] ?? '')
+@php($displayIndexNumber = $node->depth >= 2 && Str::startsWith($indexNumber, '1.') ? substr($indexNumber, 2) : $indexNumber)
 @php($levelLabel = match (true) {
     $node->depth === 1 => 'Chapter',
     $node->depth === 2 => 'Topic',
@@ -15,7 +16,7 @@
     <td><span class="badge">{{ $levelLabel }}</span></td>
     <td class="chapter-table-title" style="padding-left:{{ 10 + (min($node->depth - 1, 12) * 16) }}px">
         @if($indexNumber !== '')
-            <span class="muted" style="margin-right:6px">{{ $node->depth === 1 ? 'Chapter '.$indexNumber.':' : $indexNumber.'.' }}</span>
+            <span class="muted" style="margin-right:6px">{{ $node->depth === 1 ? 'Chapter '.$indexNumber.':' : $displayIndexNumber.'.' }}</span>
         @endif
         {{ $node->title }}
     </td>

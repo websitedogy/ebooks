@@ -374,6 +374,11 @@ class PublishingWorkflowTest extends TestCase
             'depth' => 2,
             'content_html' => '<p>Section text.</p>',
         ]);
+        $outlineHtml = $this->get(route('admin.books.edit', $book))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<span class="muted" style="margin-right:6px">1\.<\/span>\s*Introduction/',
+            $outlineHtml,
+        );
         $this->post(route('admin.nodes.store', $book), [
             'parent_id' => $root->id,
             'title' => 'Policy Framework',
