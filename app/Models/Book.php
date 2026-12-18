@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 class Book extends Model
 {
+    protected $hidden = ['slug_hash'];
+
     protected $fillable = [
         'title',
         'slug',
@@ -54,6 +56,20 @@ class Book extends Model
         'source_document_path',
         'published_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Book $book): void {
+            if ($book->isDirty('slug') || ! $book->slug_hash) {
+                $book->slug_hash = self::slugHash((string) $book->slug);
+            }
+        });
+    }
+
+    public static function slugHash(string $slug): string
+    {
+        return hash('sha256', strtolower($slug));
+    }
 
     protected function casts(): array
     {
@@ -270,12 +286,17 @@ class Book extends Model
             }
 
             foreach ($pending as [$node]) {
-                $node->updateQuietly(['slug' => 'tmp-'.$node->id.'-'.substr(md5((string) $node->id), 0, 8)]);
+                $temporarySlug = 'tmp-'.$node->id.'-'.substr(md5((string) $node->id), 0, 8);
+                $node->updateQuietly([
+                    'slug' => $temporarySlug,
+                    'slug_hash' => BookNode::slugHash($temporarySlug),
+                ]);
             }
 
             foreach ($pending as [$node, $targetSlug, $targetChapterNumber]) {
                 $node->updateQuietly([
                     'slug' => $targetSlug,
+                    'slug_hash' => BookNode::slugHash($targetSlug),
                     'chapter_number' => $targetChapterNumber,
                 ]);
             }

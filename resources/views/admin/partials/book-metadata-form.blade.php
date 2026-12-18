@@ -30,8 +30,8 @@
             </div>
             <div>
                 <label for="edit-slug">Book Code <span class="required-mark">*</span></label>
-                <input id="edit-slug" name="slug" value="{{ old('slug', $book->slug) }}" required maxlength="32" inputmode="numeric">
-                <small class="muted" style="display:block;margin-top:4px;font-size:12px">Landing URL: <strong>/book-view.php?{{ old('slug', $book->slug) }}</strong> · Chapters auto-number as <strong>{{ old('slug', $book->slug) }}.01</strong>, <strong>.02</strong></small>
+                <input id="edit-slug" name="slug" value="{{ old('slug', $book->slug) }}" required>
+                <small class="muted" style="display:block;margin-top:4px;font-size:12px">Book Code identifies the book after <strong>?</strong> in these fixed URLs: <strong>/book-view.php?{{ old('slug', $book->slug) }}</strong> · chapters auto-number as <strong>{{ old('slug', $book->slug) }}.01</strong>, <strong>.02</strong></small>
                 @error('slug')<p class="error">{{ $message }}</p>@enderror
             </div>
             <div>

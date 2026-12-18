@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BookNode extends Model
 {
+    protected $hidden = ['slug_hash'];
+
     protected $fillable = [
         'book_id',
         'parent_id',
@@ -29,6 +31,20 @@ class BookNode extends Model
         'citation_doi',
         'citation_pdf_url',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (BookNode $node): void {
+            if ($node->isDirty('slug') || ! $node->slug_hash) {
+                $node->slug_hash = self::slugHash((string) $node->slug);
+            }
+        });
+    }
+
+    public static function slugHash(string $slug): string
+    {
+        return hash('sha256', strtolower($slug));
+    }
 
     protected function casts(): array
     {

@@ -38,7 +38,8 @@
             @php($doiPrefix = \App\Models\PublisherSetting::current()->doi_prefix)
             @php($suggestedBookCode = \App\Models\Book::nextBookCode())
             @php($initialBookCode = old('slug', $suggestedBookCode))
-            @php($initialBookDoi = old('doi', \App\Models\Book::defaultDoiForCode((string) $initialBookCode, old('published_year', date('Y')), $doiPrefix)))
+            @php($suggestedBookDoi = \App\Models\Book::defaultDoiForCode((string) $initialBookCode, old('published_year', date('Y')), $doiPrefix))
+            @php($initialBookDoi = old('doi', strlen($suggestedBookDoi) <= 255 ? $suggestedBookDoi : ''))
             @php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status']))
 
             <section class="admin-form-section" aria-labelledby="create-book-basics-heading">
@@ -52,8 +53,8 @@
                     </div>
                     <div>
                         <label for="slug">Book Code <span class="required-mark">*</span></label>
-                        <input id="slug" name="slug" value="{{ $initialBookCode }}" placeholder="{{ $suggestedBookCode }}" required maxlength="32" inputmode="numeric">
-                        <small class="muted" id="book-url-preview" style="display:block;margin-top:4px;font-size:12px">Landing URL: <strong>/book-view.php?{{ $initialBookCode }}</strong> · Chapters: <strong>/chapter-view.php?{{ $initialBookCode }}.01</strong></small>
+                        <input id="slug" name="slug" value="{{ $initialBookCode }}" placeholder="{{ $suggestedBookCode }}" required>
+                        <small class="muted" id="book-url-preview" style="display:block;margin-top:4px;font-size:12px">Book Code identifies the book after <strong>?</strong> in these fixed URLs: <strong>/book-view.php?{{ $initialBookCode }}</strong> · <strong>/chapter-view.php?{{ $initialBookCode }}.01</strong></small>
                         @error('slug')<p class="error">{{ $message }}</p>@enderror
                     </div>
                     <div>
@@ -79,7 +80,7 @@
                     <div>
                         <label for="doi">Book DOI <span class="field-optional">(Required to publish authored books)</span></label>
                         <input id="doi" name="doi" value="{{ $initialBookDoi }}" data-doi-prefix="{{ $doiPrefix }}" placeholder="{{ $doiPrefix }}/rasabooks.{{ date('Y') }}.{{ $suggestedBookCode }}" maxlength="255">
-                        <small class="muted" style="display:block;margin-top:4px;font-size:12px">Auto-formatted from Book Code (e.g. <strong>{{ $doiPrefix }}/rasabooks.{{ date('Y') }}.{{ $suggestedBookCode }}</strong>).</small>
+                        <small class="muted" style="display:block;margin-top:4px;font-size:12px">Auto-formatted from Book Code when it fits the DOI field (e.g. <strong>{{ $doiPrefix }}/rasabooks.{{ date('Y') }}.{{ $suggestedBookCode }}</strong>); enter a DOI separately for a long Book Code.</small>
                         @error('doi')<p class="error">{{ $message }}</p>@enderror
                     </div>
                     <div>
@@ -213,7 +214,8 @@
 
         var prefix = doiInput.getAttribute('data-doi-prefix') || '10.67511';
         var buildDoi = function (code, year) {
-            return prefix + '/rasabooks.' + year + '.' + code;
+            var doi = prefix + '/rasabooks.' + year + '.' + code;
+            return doi.length <= 255 ? doi : '';
         };
         var currentYear = function () {
             if (dateInput && dateInput.value && /^\d{4}/.test(dateInput.value)) return dateInput.value.slice(0, 4);

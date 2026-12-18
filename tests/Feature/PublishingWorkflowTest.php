@@ -35,6 +35,53 @@ class PublishingWorkflowTest extends TestCase
         $this->getJson('/api/books/draft-title/reader')->assertNotFound();
     }
 
+    public function test_long_book_code_is_valid_and_used_to_build_legacy_chapter_urls(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin);
+
+        $initialBookCode = str_repeat('long-book-code-', 20).'inclusive-development';
+        $this->post(route('admin.books.store'), [
+            'title' => 'The Future of Human Civilization',
+            'slug' => $initialBookCode,
+            'book_type' => 'authored',
+            'published_year' => 2026,
+            'category' => 'Social Sciences',
+            'book_contributors' => [
+                ['full_name' => 'A. Researcher', 'contributor_order' => 1],
+            ],
+        ])->assertRedirect();
+
+        $book = Book::where('slug', $initialBookCode)->firstOrFail();
+        $this->get(route('admin.books.details.edit', $book))
+            ->assertOk()
+            ->assertDontSee('id="edit-slug" name="slug" value="'.$initialBookCode.'" required maxlength=', false)
+            ->assertSee($initialBookCode.'.01');
+        $bookCode = $initialBookCode.'-updated';
+        $this->put(route('admin.books.update', $book), [
+            'title' => 'The Future of Human Civilization',
+            'slug' => $bookCode,
+            'book_type' => 'authored',
+            'published_year' => 2026,
+            'category' => 'Social Sciences',
+            'book_contributors' => [
+                ['full_name' => 'A. Researcher', 'contributor_order' => 1],
+            ],
+        ])->assertRedirect(route('admin.books.details.edit', $book));
+
+        $this->post(route('admin.nodes.store', $book), [
+            'title' => 'Introduction',
+            'content_html' => '<p>Chapter content.</p>',
+        ])->assertRedirect();
+
+        $book->update(['publication_status' => 'published']);
+        $this->assertSame($bookCode.'.01', $book->nodes()->firstOrFail()->slug);
+        $this->get('/chapter-view.php?'.$bookCode.'.01')
+            ->assertOk()
+            ->assertSee('Chapter content.');
+    }
+
     public function test_admin_login_does_not_offer_google_sign_in(): void
     {
         $this->get(route('login'))
@@ -236,6 +283,7 @@ class PublishingWorkflowTest extends TestCase
         $this->get(route('admin.books.materials.edit', $book))
             ->assertOk()
             ->assertSee('Preliminary PDF — '.$book->title)
+            ->assertSee('3. Bibliography')
             ->assertSee('separately')
             ->assertSee('Save Preliminary Pages & Book Files')
             ->assertDontSee('name="front_matter[title_page]"', false)

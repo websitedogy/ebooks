@@ -2142,7 +2142,6 @@ function CatalogBookRow({
                         {authorEmails.map((entry, idx) => (
                             <li className="reader-author-email-row" key={`${entry.name}-email-${idx}`}>
                                 <Mail size={12} aria-hidden="true" />
-                                {authorProfiles.length > 1 && <span className="reader-author-email-name">{entry.name}:</span>}
                                 <a href={`mailto:${entry.email}`}>{entry.email}</a>
                             </li>
                         ))}
@@ -2752,7 +2751,6 @@ function ReaderInlineAuthors({
                         return (
                             <li className="reader-author-email-row" key={`${person.full_name}-email-${idx}`}>
                                 <Mail size={13} aria-hidden="true" />
-                                {sorted.length > 1 && <span className="reader-author-email-name">{person.full_name}:</span>}
                                 <a href={`mailto:${email}`}>{email}</a>
                             </li>
                         );
@@ -2850,13 +2848,17 @@ function DetailPage({
     const people = book.book_type === 'edited'
         ? (book.volume_editors?.length ? book.volume_editors : (book.book_authors ?? []))
         : (book.book_authors ?? []);
-    const peopleWithInstitutions = people.filter((person) => [
+    const peopleAffiliationLines = people.map((person) => [
         person.department,
         person.institution,
         person.city,
         person.state,
         person.country,
-    ].some((value) => value?.trim()));
+    ].map((value) => value?.trim()).filter(Boolean).join(', '));
+    const peopleWithInstitutions = people
+        .map((person, index) => ({ person, affiliation: peopleAffiliationLines[index] }))
+        .filter(({ affiliation }) => Boolean(affiliation));
+    const uniqueAffiliations = [...new Set(peopleWithInstitutions.map(({ affiliation }) => affiliation))];
     const peopleLabel = book.book_type === 'edited' ? 'Volume Editors' : 'Authors';
     const categorySlug = book.category_slug || slugify(book.category);
     const doiUrl = getDoiUrl(book.doi);
@@ -2902,6 +2904,7 @@ function DetailPage({
                             {people.length > 0 ? people.map((person, index) => {
                                 const orcidUrl = getOrcidUrl(person.orcid_id);
                                 const authorSlug = slugify(person.full_name);
+                                const affiliationIndex = uniqueAffiliations.indexOf(peopleAffiliationLines[index]);
 
                                 return (
                                     <span className="detail-hero-contributor" key={`${person.full_name}-${person.contributor_order ?? index}-${index}`}>
@@ -2912,6 +2915,9 @@ function DetailPage({
                                             <a className="detail-hero-author-link" href={getAuthorPath(authorSlug)} onClick={(e) => handleSpaClick(e, () => onOpenAuthor(authorSlug))}>{person.full_name}</a>
                                         ) : (
                                             <span>{person.full_name}</span>
+                                        )}
+                                        {affiliationIndex !== -1 && (
+                                            <sup className="detail-hero-affiliation-code">{affiliationCode(affiliationIndex)}</sup>
                                         )}
                                         {orcidUrl && (
                                             <a className="detail-hero-orcid" href={orcidUrl} target="_blank" rel="noreferrer" aria-label={`ORCID profile for ${person.full_name}`} title={`ORCID: ${person.orcid_id}`}>
@@ -2924,11 +2930,10 @@ function DetailPage({
                         </div>
                         {peopleWithInstitutions.length > 0 && (
                             <p className="detail-hero-affiliations">
-                                {peopleWithInstitutions.map((person, index) => (
-                                    <span key={`${person.full_name}-${person.contributor_order ?? index}-${index}`}>
-                                        {peopleWithInstitutions.length > 1 && <><strong>{person.full_name}:</strong> </>}
-                                        {[person.department, person.institution, person.city, person.state, person.country].filter(Boolean).join(', ')}
-                                    </span>
+                                {uniqueAffiliations.map((affiliation, index) => (
+                                    <span key={affiliation}>
+                                        <strong>{affiliationCode(index)}.</strong> {affiliation}
+                                        </span>
                                 ))}
                             </p>
                         )}

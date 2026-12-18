@@ -131,8 +131,8 @@
         <section class="materials-card">
             <div class="materials-card-head">
                 <div>
-                    <h2>3. Book-level References</h2>
-                    <p class="materials-card-sub">Common references for the entire book (displayed in the online reader right after the final chapter).</p>
+                    <h2>3. Bibliography</h2>
+                    <p class="materials-card-sub">Common bibliography for the entire book (displayed in the online reader right after the final chapter).</p>
                 </div>
                 <span class="badge">Shown after final chapter</span>
             </div>
