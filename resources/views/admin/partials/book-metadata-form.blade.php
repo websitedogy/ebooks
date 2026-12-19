@@ -4,7 +4,7 @@
 @php($savedEditors = $book->editors()->get()->map(fn ($contributor) => $contributor->only($contributorFields))->all())
 @php($doiPrefix = $book->doi_prefix ?: \App\Models\PublisherSetting::current()->doi_prefix)
 @php($formErrors = collect($errors->getMessages())->except(['publish'])->flatten()->all())
-@php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status', 'preliminary_pdf']))
+@php($hasAdvancedBookErrors = $errors->hasAny(['publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status', 'preliminary_pdf']))
 @php($preliminaryPageCount = $book->materials()->where('category', 'preliminary_page')->whereNotNull('storage_path')->count())
 <section class="card create-book-card">
     <h2 class="create-book-card-heading">
@@ -23,10 +23,17 @@
             <h3 id="edit-book-basics-heading">1. Essential Book Info</h3>
             <p class="muted">Update the main details below, then click <strong>Save Book Details</strong> at the bottom before publishing.</p>
             <div class="create-book-fields">
-            <div style="grid-column:span 2">
-                <label for="edit-title">Book Title <span class="required-mark">*</span></label>
-                <input id="edit-title" name="title" value="{{ old('title', $book->title) }}" required maxlength="255">
-                @error('title')<p class="error">{{ $message }}</p>@enderror
+            <div class="book-title-subtitle-fields">
+                <div>
+                    <label for="edit-title">Book Title <span class="required-mark">*</span></label>
+                    <input id="edit-title" name="title" value="{{ old('title', $book->title) }}" required maxlength="255">
+                    @error('title')<p class="error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label for="edit-subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
+                    <input id="edit-subtitle" name="subtitle" value="{{ old('subtitle', $book->subtitle) }}" maxlength="255">
+                    @error('subtitle')<p class="error">{{ $message }}</p>@enderror
+                </div>
             </div>
             <div>
                 <label for="edit-slug">Book Code <span class="required-mark">*</span></label>
@@ -121,13 +128,8 @@
         </section>
 
         <details class="optional-fields-group" @if($hasAdvancedBookErrors) open @endif>
-            <summary>Optional Publishing &amp; Academic Details (ISBN, Subtitle, Edition, Series, Intro PDF)</summary>
+            <summary>Optional Publishing &amp; Academic Details (ISBN, Edition, Series, Intro PDF)</summary>
             <div class="create-book-fields" style="margin-top:14px">
-                <div>
-                    <label for="edit-subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
-                    <input id="edit-subtitle" name="subtitle" value="{{ old('subtitle', $book->subtitle) }}" maxlength="255">
-                    @error('subtitle')<p class="error">{{ $message }}</p>@enderror
-                </div>
                 <div>
                     <label for="edit-publication-date">Exact Publication Date <span class="field-optional">(Optional)</span></label>
                     <input id="edit-publication-date" name="publication_date" type="date" value="{{ old('publication_date', $book->publication_date?->toDateString()) }}" data-publication-date>

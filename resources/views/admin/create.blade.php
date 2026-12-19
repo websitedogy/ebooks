@@ -40,16 +40,23 @@
             @php($initialBookCode = old('slug', $suggestedBookCode))
             @php($suggestedBookDoi = \App\Models\Book::defaultDoiForCode((string) $initialBookCode, old('published_year', date('Y')), $doiPrefix))
             @php($initialBookDoi = old('doi', strlen($suggestedBookDoi) <= 255 ? $suggestedBookDoi : ''))
-            @php($hasAdvancedBookErrors = $errors->hasAny(['subtitle', 'publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status']))
+            @php($hasAdvancedBookErrors = $errors->hasAny(['publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status']))
 
             <section class="admin-form-section" aria-labelledby="create-book-basics-heading">
                 <h3 id="create-book-basics-heading">1. Essential Book Info</h3>
                 <p class="muted">Enter the main details below to create your book. You can add chapters right after saving.</p>
                 <div class="create-book-fields">
-                    <div style="grid-column:span 2">
-                        <label for="title">Book Title <span class="required-mark">*</span></label>
-                        <input id="title" name="title" value="{{ old('title') }}" placeholder="e.g. Introduction to Environmental Hydrology" required maxlength="255">
-                        @error('title')<p class="error">{{ $message }}</p>@enderror
+                    <div class="book-title-subtitle-fields">
+                        <div>
+                            <label for="title">Book Title <span class="required-mark">*</span></label>
+                            <input id="title" name="title" value="{{ old('title') }}" placeholder="e.g. Introduction to Environmental Hydrology" required maxlength="255">
+                            @error('title')<p class="error">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
+                            <input id="subtitle" name="subtitle" value="{{ old('subtitle') }}" maxlength="255">
+                            @error('subtitle')<p class="error">{{ $message }}</p>@enderror
+                        </div>
                     </div>
                     <div>
                         <label for="slug">Book Code <span class="required-mark">*</span></label>
@@ -154,12 +161,8 @@
             </section>
 
             <details class="optional-fields-group" @if($hasAdvancedBookErrors) open @endif>
-                <summary>Optional Publishing &amp; Academic Details (ISBN, Subtitle, Edition, Series)</summary>
+                <summary>Optional Publishing &amp; Academic Details (ISBN, Edition, Series)</summary>
                 <div class="create-book-fields" style="margin-top:14px">
-                    <div>
-                        <label for="subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
-                        <input id="subtitle" name="subtitle" value="{{ old('subtitle') }}" maxlength="255">
-                    </div>
                     <div>
                         <label for="publication_date">Exact Publication Date <span class="field-optional">(Optional)</span></label>
                         <input id="publication_date" name="publication_date" type="date" value="{{ old('publication_date') }}" data-publication-date>

@@ -1317,6 +1317,7 @@ class PublishingWorkflowTest extends TestCase
         $admin = User::factory()->create();
         $admin->forceFill(['is_admin' => true])->save();
         $book = Book::create($this->bookAttributes('admin-visible-book', 'review'));
+        $book->update(['subtitle' => 'Admin-visible subtitle']);
         BookNode::create([
             'book_id' => $book->id,
             'title' => 'Chapter One',
@@ -1373,7 +1374,14 @@ class PublishingWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('admin.books.create'))
             ->assertOk()
             ->assertSee('Create a Book')
+            ->assertSee('class="book-title-subtitle-fields"', false)
+            ->assertSee('id="subtitle" name="subtitle"', false)
             ->assertDontSee('Word manuscript');
+        $this->get(route('admin.books.details.edit', $book))
+            ->assertOk()
+            ->assertSee('class="book-title-subtitle-fields"', false)
+            ->assertSee('id="edit-subtitle" name="subtitle"', false)
+            ->assertSee('value="Admin-visible subtitle"', false);
         $this->get(route('admin.books.edit', $book))
             ->assertOk()
             ->assertDontSee('Book metadata')
