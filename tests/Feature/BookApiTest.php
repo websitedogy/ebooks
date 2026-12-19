@@ -176,6 +176,7 @@ class BookApiTest extends TestCase
         Book::create([
             'title' => 'The Shape of Shared Memory',
             'slug' => 'shape-of-shared-memory',
+            'subtitle' => 'Book subtitle',
             'author' => 'Mara Ellison',
             'published_year' => 2024,
             'category' => 'History',
@@ -188,6 +189,9 @@ class BookApiTest extends TestCase
 
         $this->get('/books/shape-of-shared-memory')
             ->assertOk()
+            ->assertSee('<h1>The Shape of Shared Memory</h1>', false)
+            ->assertSee('<p class="detail-hero-subtitle" style="color:#647184">Book subtitle</p>', false)
+            ->assertDontSee('<p>A study of community memory.</p>', false)
             ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_author" content="Mara Ellison" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_publication_date" content="2024" data-rasa-citation>', false)

@@ -2871,18 +2871,12 @@ function DetailPage({
     const peopleLabel = book.book_type === 'edited' ? 'Volume Editors' : 'Authors';
     const categorySlug = book.category_slug || slugify(book.category);
     const doiUrl = getDoiUrl(book.doi);
-    const publicationDate = book.publication_date?.slice(0, 10) || book.published_year;
+    const publicationDate = book.publication_date?.slice(0, 10).replace(/-/g, '/') || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
-    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume No.', value: book.volume_number });
-    if (book.issue_number != null) publicationMetadata.push({ label: 'Issue No.', value: book.issue_number });
+    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
+    if (book.issue_number != null) publicationMetadata.push({ label: 'Issue', value: book.issue_number });
     if (publicationDate) {
-        publicationMetadata.push({ label: 'Published', value: publicationDate });
-    }
-    if (book.doi && doiUrl) {
-        publicationMetadata.push({
-            label: 'DOI',
-            value: <a href={doiUrl} target="_blank" rel="noreferrer">{book.doi.replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '')}</a>,
-        });
+        publicationMetadata.push({ label: 'Published On', value: publicationDate });
     }
     if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
     if (book.print_isbn) publicationMetadata.push({ label: 'Print ISBN', value: book.print_isbn });
@@ -2890,7 +2884,18 @@ function DetailPage({
     if (book.edition_number != null) publicationMetadata.push({ label: 'Edition', value: book.edition_number });
     if (book.series_name) publicationMetadata.push({ label: 'Series', value: book.series_name });
     if (book.series_issn) publicationMetadata.push({ label: 'Series ISSN', value: book.series_issn });
-    if (book.publication_language) publicationMetadata.push({ label: 'Language', value: book.publication_language });
+    if (book.publication_language) {
+        publicationMetadata.push({
+            label: 'Language',
+            value: `${book.publication_language.charAt(0).toUpperCase()}${book.publication_language.slice(1)}`,
+        });
+    }
+    if (book.doi && doiUrl) {
+        publicationMetadata.push({
+            label: 'DOI',
+            value: <a href={doiUrl} target="_blank" rel="noreferrer">{book.doi.replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '')}</a>,
+        });
+    }
 
     return (
         <main className="page-shell">
@@ -2962,7 +2967,8 @@ function DetailPage({
                 <div className="detail-cover"><BookCover book={book} width={190} height={270} priority /></div>
                 <div className="detail-copy">
                     <div className="eyebrow">{book.content_type} · <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></div>
-                    <p className="detail-lead">{book.description || `${book.title} is a peer-reviewed open-access publication in ${book.category}.`}</p>
+                    <h1 className="detail-layout-title">{book.title}</h1>
+                    {book.subtitle && <p className="detail-subtitle">{book.subtitle}</p>}
                     {(people.length > 0 || book.author) && (
                         <div className="detail-copy-authors">
                             <span className="detail-copy-authors-label">{peopleLabel}</span>
