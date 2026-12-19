@@ -569,6 +569,7 @@ class FrontendPayloadService
                     'title' => $book->title,
                     'slug' => $book->slug,
                     'subtitle' => $book->subtitle,
+                    'subtitle_color' => $book->subtitle_color,
                     'book_type' => $book->book_type,
                     'author' => $book->author,
                     'book_authors' => $book->contributors->where('role', 'author')
@@ -841,6 +842,7 @@ class FrontendPayloadService
             'title',
             'slug',
             'subtitle',
+            'subtitle_color',
             'book_type',
             'author',
             'published_year',

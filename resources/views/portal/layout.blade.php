@@ -166,6 +166,7 @@
     .dash-help-popover .wizard-stepper{margin:0;padding:0;border:0;background:transparent}
     .autosave-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding:11px 15px;border:1px solid #9ec2ff;border-radius:10px;background:#eef5ff;color:#10294f;font-size:13px}
     .autosave-status{display:inline-block;margin-left:10px;font-size:12px;color:#526174;font-weight:600}
+    .book-subtitle-control{display:flex;align-items:center;gap:8px;min-width:0}.book-subtitle-text{flex:1;min-width:0}.book-subtitle-color-picker{display:flex;flex:0 0 auto;align-items:center;gap:6px}.create-book-fields .book-subtitle-color-picker input[type="color"]{width:44px;min-width:44px;height:41px;padding:4px;cursor:pointer}.book-subtitle-color-default{height:41px;padding:0 10px!important;border:1px solid #cfd9e8!important;border-radius:8px!important;background:#fff!important;color:#405a80!important;font-size:12px!important;font-weight:700!important;white-space:nowrap}.book-subtitle-color-default:hover{background:#f3f6fb!important}.book-subtitle-help{display:block;margin-top:5px;color:#607493;font-size:12px}
     </style>
     @if(request()->routeIs('admin.books.edit', 'admin.books.materials.edit', 'admin.nodes.create', 'admin.nodes.edit'))
         @vite(['resources/js/admin-editor.ts'])

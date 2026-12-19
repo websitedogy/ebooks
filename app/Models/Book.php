@@ -24,6 +24,7 @@ class Book extends Model
         'about_book',
         'cover_color',
         'subtitle',
+        'subtitle_color',
         'publication_date',
         'edition_number',
         'volume_number',

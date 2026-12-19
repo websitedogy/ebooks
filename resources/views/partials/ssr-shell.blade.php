@@ -179,7 +179,7 @@
                 <span>{{ $ssrBook['title'] }}</span>
             </nav>
             <h1>{{ $ssrBook['title'] }}</h1>
-            @if (!empty($ssrBook['subtitle']))<p class="detail-hero-subtitle" style="color:#647184">{{ $ssrBook['subtitle'] }}</p>@endif
+            @if (!empty($ssrBook['subtitle']))<p class="detail-hero-subtitle" style="color:{{ $ssrBook['subtitle_color'] ?? '#647184' }}">{{ $ssrBook['subtitle'] }}</p>@endif
             @if (!empty($ssrBook['cover_image']))
                 <img src="{{ $ssrBook['cover_image'] }}" alt="{{ $ssrBook['cover_alt_text'] ?? ('Cover of '.$ssrBook['title']) }}" width="205" height="290">
             @endif

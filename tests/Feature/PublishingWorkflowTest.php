@@ -244,6 +244,8 @@ class PublishingWorkflowTest extends TestCase
         $aboutBookText = 'This book examines the future of human civilization through inclusive development.';
         $response = $this->post(route('admin.books.store'), [
             'title' => 'A Research Book',
+            'subtitle' => 'Research Book Subtitle',
+            'subtitle_color' => '#A855F7',
             'author' => 'A. Researcher',
             'published_year' => 2026,
             'category' => 'History',
@@ -261,6 +263,7 @@ class PublishingWorkflowTest extends TestCase
         $this->assertSame('Book', $book->fresh()->content_type);
         $this->assertSame('', $book->fresh()->description);
         $this->assertSame($aboutBookText, $book->fresh()->about_book);
+        $this->assertSame('#A855F7', $book->fresh()->subtitle_color);
         $this->assertNull($book->fresh()->source_document_path);
         $this->get(route('admin.books.details.edit', $book))
             ->assertOk()
@@ -274,8 +277,20 @@ class PublishingWorkflowTest extends TestCase
             'published_year' => $book->published_year,
             'category' => $book->category,
             'about_book' => $updatedAboutBookText,
+            'subtitle_color' => '#C2410C',
         ])->assertRedirect(route('admin.books.details.edit', $book));
         $this->assertSame($updatedAboutBookText, $book->fresh()->about_book);
+        $this->assertSame('#C2410C', $book->fresh()->subtitle_color);
+        $this->put(route('admin.books.update', $book), [
+            'title' => $book->title,
+            'author' => $book->author,
+            'book_type' => $book->book_type,
+            'published_year' => $book->published_year,
+            'category' => $book->category,
+            'about_book' => $updatedAboutBookText,
+            'subtitle_color' => null,
+        ])->assertRedirect(route('admin.books.details.edit', $book));
+        $this->assertNull($book->fresh()->subtitle_color);
         $this->assertStringStartsWith('book-covers/'.$book->id.'/', $book->fresh()->cover_image);
         Storage::disk('publishing_private')->assertExists($book->fresh()->cover_image);
         $this->assertDatabaseMissing('book_processing_runs', ['book_id' => $book->id]);
@@ -1317,7 +1332,7 @@ class PublishingWorkflowTest extends TestCase
         $admin = User::factory()->create();
         $admin->forceFill(['is_admin' => true])->save();
         $book = Book::create($this->bookAttributes('admin-visible-book', 'review'));
-        $book->update(['subtitle' => 'Admin-visible subtitle']);
+        $book->update(['subtitle' => 'Admin-visible subtitle', 'subtitle_color' => '#aabbcc']);
         BookNode::create([
             'book_id' => $book->id,
             'title' => 'Chapter One',
@@ -1376,12 +1391,16 @@ class PublishingWorkflowTest extends TestCase
             ->assertSee('Create a Book')
             ->assertSee('class="book-title-subtitle-fields"', false)
             ->assertSee('id="subtitle" name="subtitle"', false)
+            ->assertSee('data-subtitle-color-picker', false)
+            ->assertSee('name="subtitle_color"', false)
             ->assertDontSee('Word manuscript');
         $this->get(route('admin.books.details.edit', $book))
             ->assertOk()
             ->assertSee('class="book-title-subtitle-fields"', false)
             ->assertSee('id="edit-subtitle" name="subtitle"', false)
-            ->assertSee('value="Admin-visible subtitle"', false);
+            ->assertSee('value="Admin-visible subtitle"', false)
+            ->assertSee('value="#aabbcc"', false)
+            ->assertSee('data-subtitle-color-reset', false);
         $this->get(route('admin.books.edit', $book))
             ->assertOk()
             ->assertDontSee('Book metadata')

@@ -1,4 +1,6 @@
 function initializeContributorLists(): void {
+    initializeSubtitleColorControls();
+
     document.querySelectorAll<HTMLElement>('[data-contributor-list]').forEach((list) => {
         const container = list.parentElement;
         const template = container?.querySelector<HTMLTemplateElement>('[data-contributor-template]');
@@ -104,6 +106,25 @@ function initializeContributorLists(): void {
         coverInput.addEventListener('change', updateCoverRequirement);
         updateCoverRequirement();
     }
+}
+
+function initializeSubtitleColorControls(): void {
+    document.querySelectorAll<HTMLElement>('[data-subtitle-color-control]').forEach((control) => {
+        const picker = control.querySelector<HTMLInputElement>('[data-subtitle-color-picker]');
+        const value = control.querySelector<HTMLInputElement>('[data-subtitle-color-value]');
+        const reset = control.querySelector<HTMLButtonElement>('[data-subtitle-color-reset]');
+        if (!picker || !value || !reset) return;
+
+        const syncValue = () => {
+            value.value = picker.value;
+        };
+        picker.addEventListener('input', syncValue);
+        picker.addEventListener('change', syncValue);
+        reset.addEventListener('click', () => {
+            value.value = '';
+            picker.value = picker.dataset.defaultColor ?? '#647184';
+        });
+    });
 }
 
 if (document.readyState === 'loading') {

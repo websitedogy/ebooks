@@ -203,4 +203,32 @@ class BookApiTest extends TestCase
             ->assertOk()
             ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory" data-rasa-citation>', false);
     }
+
+    public function test_book_subtitle_color_is_rendered_in_the_public_page(): void
+    {
+        Book::create([
+            'title' => 'A Colorful Subtitle',
+            'slug' => 'colorful-subtitle',
+            'subtitle' => 'Subtitle with a selected color',
+            'subtitle_color' => '#A855F7',
+            'author' => 'Mara Ellison',
+            'published_year' => 2026,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => 'A study of community memory.',
+            'publication_status' => 'published',
+        ]);
+
+        $this->get('/books/colorful-subtitle')
+            ->assertOk()
+            ->assertSee('<p class="detail-hero-subtitle" style="color:#A855F7">Subtitle with a selected color</p>', false);
+
+        $this->getJson('/api/books/colorful-subtitle')
+            ->assertOk()
+            ->assertJsonPath('data.subtitle_color', '#A855F7');
+
+        $this->getJson('/api/books/colorful-subtitle/reader')
+            ->assertOk()
+            ->assertJsonPath('data.book.subtitle_color', '#A855F7');
+    }
 }

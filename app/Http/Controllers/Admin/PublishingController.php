@@ -470,6 +470,7 @@ class PublishingController extends Controller
         return [
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
+            'subtitle_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'slug' => ['nullable', 'string', 'regex:/^[a-z0-9][a-z0-9._-]*$/i', Rule::unique('books', 'slug')->ignore($book?->id)],
             'book_type' => ['required', Rule::in(array_keys(config('rasa_publishing.book_types')))],
             'publication_status' => ['nullable', Rule::in(['draft', 'review', 'archived'])],

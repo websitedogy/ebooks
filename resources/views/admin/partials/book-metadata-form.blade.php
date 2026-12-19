@@ -19,6 +19,7 @@
     @endif
     <form method="post" action="{{ route('admin.books.update', $book) }}" enctype="multipart/form-data">
         @csrf @method('put')
+        @php($subtitleColor = old('subtitle_color', $book->subtitle_color ?? ''))
         <section class="admin-form-section" aria-labelledby="edit-book-basics-heading">
             <h3 id="edit-book-basics-heading">1. Essential Book Info</h3>
             <p class="muted">Update the main details below, then click <strong>Save Book Details</strong> at the bottom before publishing.</p>
@@ -29,10 +30,19 @@
                     <input id="edit-title" name="title" value="{{ old('title', $book->title) }}" required maxlength="255">
                     @error('title')<p class="error">{{ $message }}</p>@enderror
                 </div>
-                <div>
+                <div class="book-subtitle-field">
                     <label for="edit-subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
-                    <input id="edit-subtitle" name="subtitle" value="{{ old('subtitle', $book->subtitle) }}" maxlength="255">
+                    <div class="book-subtitle-control" data-subtitle-color-control>
+                        <input class="book-subtitle-text" id="edit-subtitle" name="subtitle" value="{{ old('subtitle', $book->subtitle) }}" maxlength="255">
+                        <div class="book-subtitle-color-picker">
+                            <input type="color" data-subtitle-color-picker data-default-color="#647184" value="{{ $subtitleColor ?: '#647184' }}" aria-label="Subtitle text color">
+                            <input type="hidden" name="subtitle_color" value="{{ $subtitleColor }}" data-subtitle-color-value>
+                            <button class="book-subtitle-color-default" type="button" data-subtitle-color-reset>Default</button>
+                        </div>
+                    </div>
+                    <small class="book-subtitle-help">Choose a color, or use Default to keep the current subtitle styling.</small>
                     @error('subtitle')<p class="error">{{ $message }}</p>@enderror
+                    @error('subtitle_color')<p class="error">{{ $message }}</p>@enderror
                 </div>
             </div>
             <div>

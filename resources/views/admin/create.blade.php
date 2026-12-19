@@ -40,6 +40,7 @@
             @php($initialBookCode = old('slug', $suggestedBookCode))
             @php($suggestedBookDoi = \App\Models\Book::defaultDoiForCode((string) $initialBookCode, old('published_year', date('Y')), $doiPrefix))
             @php($initialBookDoi = old('doi', strlen($suggestedBookDoi) <= 255 ? $suggestedBookDoi : ''))
+            @php($subtitleColor = old('subtitle_color', ''))
             @php($hasAdvancedBookErrors = $errors->hasAny(['publication_date', 'ebook_isbn', 'edition_number', 'volume_number', 'issue_number', 'series_name', 'series_issn', 'print_isbn', 'publication_language', 'publication_status']))
 
             <section class="admin-form-section" aria-labelledby="create-book-basics-heading">
@@ -52,10 +53,19 @@
                             <input id="title" name="title" value="{{ old('title') }}" placeholder="e.g. Introduction to Environmental Hydrology" required maxlength="255">
                             @error('title')<p class="error">{{ $message }}</p>@enderror
                         </div>
-                        <div>
+                        <div class="book-subtitle-field">
                             <label for="subtitle">Subtitle <span class="field-optional">(Optional)</span></label>
-                            <input id="subtitle" name="subtitle" value="{{ old('subtitle') }}" maxlength="255">
+                            <div class="book-subtitle-control" data-subtitle-color-control>
+                                <input class="book-subtitle-text" id="subtitle" name="subtitle" value="{{ old('subtitle') }}" maxlength="255">
+                                <div class="book-subtitle-color-picker">
+                                    <input type="color" data-subtitle-color-picker data-default-color="#647184" value="{{ $subtitleColor ?: '#647184' }}" aria-label="Subtitle text color">
+                                    <input type="hidden" name="subtitle_color" value="{{ $subtitleColor }}" data-subtitle-color-value>
+                                    <button class="book-subtitle-color-default" type="button" data-subtitle-color-reset>Default</button>
+                                </div>
+                            </div>
+                            <small class="book-subtitle-help">Choose a color, or use Default to keep the current subtitle styling.</small>
                             @error('subtitle')<p class="error">{{ $message }}</p>@enderror
+                            @error('subtitle_color')<p class="error">{{ $message }}</p>@enderror
                         </div>
                     </div>
                     <div>

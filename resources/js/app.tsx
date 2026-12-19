@@ -42,6 +42,7 @@ type Book = {
     id: number;
     title: string;
     subtitle: string | null;
+    subtitle_color: string | null;
     slug: string;
     book_type: 'authored' | 'edited';
     author: string;
@@ -1647,7 +1648,7 @@ function HomePage(props: {
                                 </div>
                                 <div className="bjiks-profile-row">
                                     <dt>Publisher Support Email</dt>
-                                    <dd><a href="mailto:support@rasaedu.org">support@rasaedu.org</a></dd>
+                                    <dd><a href="mailto:editor.ebooks@rasaedu.org">editor.ebooks@rasaedu.org</a></dd>
                                 </div>
                                 <div className="bjiks-profile-row">
                                     <dt>Website</dt>
@@ -2912,7 +2913,7 @@ function DetailPage({
                             <span>{book.title}</span>
                         </nav>
                         <h1>{book.title}</h1>
-                        {book.subtitle && <p className="detail-hero-subtitle">{book.subtitle}</p>}
+                        {book.subtitle && <p className="detail-hero-subtitle" style={book.subtitle_color ? { color: book.subtitle_color } : undefined}>{book.subtitle}</p>}
                         <div className="detail-hero-contributor-role">{peopleLabel}</div>
                         <div className="detail-hero-contributors">
                             {people.length > 0 ? people.map((person, index) => {
@@ -2968,7 +2969,7 @@ function DetailPage({
                 <div className="detail-copy">
                     <div className="eyebrow">{book.content_type} · <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a></div>
                     <h1 className="detail-layout-title">{book.title}</h1>
-                    {book.subtitle && <p className="detail-subtitle">{book.subtitle}</p>}
+                    {book.subtitle && <p className="detail-subtitle" style={book.subtitle_color ? { color: book.subtitle_color } : undefined}>{book.subtitle}</p>}
                     {(people.length > 0 || book.author) && (
                         <div className="detail-copy-authors">
                             <span className="detail-copy-authors-label">{peopleLabel}</span>
@@ -3085,6 +3086,7 @@ type ReaderPayload = {
         title: string;
         slug: string;
         subtitle?: string | null;
+        subtitle_color?: string | null;
         author: string;
         published_year: number;
         publication_date?: string | null;
@@ -3601,6 +3603,7 @@ function ReaderPage({
     const metaBook = reader?.book;
     const displayBookTitle = metaBook?.title || book.title;
     const displayBookSubtitle = metaBook?.subtitle ?? book.subtitle;
+    const displayBookSubtitleColor = metaBook?.subtitle_color ?? book.subtitle_color;
     const displayPubDate = metaBook?.publication_date || String(metaBook?.published_year || book.publication_date || book.published_year);
     const displayIsbn = content?.citation_isbn || metaBook?.isbn || book.isbn;
     const displayDoi = content?.citation_doi || metaBook?.doi || book.doi || '';
@@ -3993,7 +3996,7 @@ function ReaderPage({
                             <div className="reader-meta-divider" aria-hidden="true" />
                             <div>
                                 <p className="reader-meta-title">{displayBookTitle}</p>
-                                {displayBookSubtitle && <p className="reader-meta-subtitle">{displayBookSubtitle}</p>}
+                                {displayBookSubtitle && <p className="reader-meta-subtitle" style={displayBookSubtitleColor ? { color: displayBookSubtitleColor } : undefined}>{displayBookSubtitle}</p>}
                             </div>
                             <dl className="reader-meta-list">
                                 <div className="reader-meta-row">
@@ -4307,7 +4310,7 @@ function AboutPage({ onBrowse, settings }: { onBrowse: () => void; settings: Pub
                         </div>
                         <div className="bjiks-profile-row">
                             <dt>Publisher Support Email</dt>
-                            <dd><a href="mailto:support@rasaedu.org">support@rasaedu.org</a></dd>
+                            <dd><a href="mailto:editor.ebooks@rasaedu.org">editor.ebooks@rasaedu.org</a></dd>
                         </div>
                         <div className="bjiks-profile-row">
                             <dt>Website</dt>
