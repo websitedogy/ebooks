@@ -3489,7 +3489,12 @@ function resolveInitialReaderState(bookSlug: string, cachedReader: ReaderPayload
 
     return {
         currentNodeId: initialNodeId,
-        expandedNodeIds: initialNode ? (findReaderAncestors(cachedReader.nodes, initialNode.id) ?? []) : [],
+        expandedNodeIds: initialNode
+            ? Array.from(new Set([
+                ...(findReaderAncestors(cachedReader.nodes, initialNode.id) ?? []),
+                initialNode.id,
+            ]))
+            : [],
         activePane: (urlNode ? 'chapter' : (hasPrelim ? 'preliminary' : 'chapter')) as 'preliminary' | 'chapter',
         scrollPosition: cachedReader.progress?.scroll_position ?? 0,
         initialContent: initialNodeId ? (nodeCache.get(`${bookSlug}:${initialNodeId}`) ?? null) : null,
@@ -3832,7 +3837,7 @@ function ReaderPage({
             if (`${window.location.pathname}${window.location.search}` !== path) window.history.pushState({}, '', path);
             const ancestors = reader ? findReaderAncestors(reader.nodes, nodeId) : null;
             if (ancestors) {
-                setExpandedNodeIds((current) => Array.from(new Set([...current, ...ancestors])));
+                setExpandedNodeIds((current) => Array.from(new Set([...current, ...ancestors, nodeId])));
             }
         }
         setActivePane('chapter');
@@ -3955,7 +3960,10 @@ function ReaderPage({
                                 </button>
                             )}
                         </div>
-                        {activePane === 'chapter' && node.id === currentNodeId && inlineHeadings.length > 0 && (
+                        {activePane === 'chapter'
+                            && node.id === currentNodeId
+                            && expandedNodeIds.includes(node.id)
+                            && inlineHeadings.length > 0 && (
                             <ol className="reader-toc-inline-sublist" aria-label="Headings in this section">
                                 {inlineHeadings.map((heading) => (
                                     <li className={`reader-inline-heading level-${heading.level}`} key={heading.id}>
