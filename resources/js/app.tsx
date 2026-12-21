@@ -3934,13 +3934,10 @@ function ReaderPage({
                                 onClick={() => {
                                     selectNode(node.id);
                                     if (node.children.length > 0) {
-                                        setExpandedNodeIds((current) => (
-                                            activePane === 'chapter' && node.id === currentNodeId
-                                                ? current.filter((id) => id !== node.id)
-                                                : current.includes(node.id)
-                                                    ? current
-                                                    : [...current, node.id]
-                                        ));
+                                        const isExpanded = expandedNodeIds.includes(node.id);
+                                        setExpandedNodeIds((current) => isExpanded
+                                            ? current.filter((id) => id !== node.id)
+                                            : Array.from(new Set([...current, node.id])));
                                     }
                                 }}
                             >
