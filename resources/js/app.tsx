@@ -3926,6 +3926,7 @@ function ReaderPage({
                     <li className={`reader-toc-item reader-toc-item--level-${nodeLevel}`} key={node.id}>
                         <div className="reader-toc-row">
                             <button
+                                type="button"
                                 className={`reader-toc-node reader-toc-node--level-${nodeLevel}${activePane === 'chapter' && node.id === currentNodeId ? ' active' : ''}`}
                                 style={{ fontSize, fontWeight }}
                                 title={prefixLabel ? `${prefixLabel} ${text}` : text}
@@ -3933,7 +3934,13 @@ function ReaderPage({
                                 onClick={() => {
                                     selectNode(node.id);
                                     if (node.children.length > 0) {
-                                        setExpandedNodeIds((current) => current.includes(node.id) ? current : [...current, node.id]);
+                                        setExpandedNodeIds((current) => (
+                                            activePane === 'chapter' && node.id === currentNodeId
+                                                ? current.filter((id) => id !== node.id)
+                                                : current.includes(node.id)
+                                                    ? current
+                                                    : [...current, node.id]
+                                        ));
                                     }
                                 }}
                             >
