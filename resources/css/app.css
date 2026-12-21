@@ -609,8 +609,10 @@ a { color: inherit; text-decoration: none; }
 .reader-references--apa7 .reader-content p:last-child,
 .reader-references--apa7 .reader-content li:last-child,
 .reader-references--apa7 .reader-content .apa7-ref-entry:last-child { margin-bottom: 0; }
-.reader-references--apa7 .reader-content a { color: #8a682e; text-decoration: none; overflow-wrap: anywhere; }
-.reader-references--apa7 .reader-content a:hover { text-decoration: underline; }
+.reader-references--apa7 .reader-content a,
+.reader-references--apa7 .reader-content a:visited { color: #0563c1; text-decoration: none; overflow-wrap: anywhere; }
+.reader-references--apa7 .reader-content a:hover,
+.reader-references--apa7 .reader-content a:focus-visible { color: #0563c1; text-decoration: underline; }
 .reader-main { width: min(100%, 210mm); min-width: 0; min-height: 297mm; margin: 0 auto; padding: clamp(28px, 5vw, 72px); border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 14px rgba(18, 41, 70, 0.08); }
 .reader-section-toolbar { margin-bottom: 22px; color: #7c8794; font-size: 11px; }
 .reader-section-toolbar .button-outline { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
