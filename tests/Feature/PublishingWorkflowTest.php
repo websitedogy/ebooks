@@ -1068,6 +1068,9 @@ class PublishingWorkflowTest extends TestCase
         $this->assertStringContainsString('https://doi.org/10.1234/example', $node->fresh()->references_html);
 
         $book->update(['publication_status' => 'published']);
+        $this->getJson('/api/books/'.$book->slug.'/reader')
+            ->assertOk()
+            ->assertJsonPath('data.nodes.0.has_references', true);
         $this->getJson('/api/books/'.$book->slug.'/reader/nodes/'.$node->id)
             ->assertOk()
             ->assertJsonPath('data.content_html', $savedContent)

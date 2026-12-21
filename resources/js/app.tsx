@@ -3076,6 +3076,7 @@ type ReaderNode = {
     page_end?: number | null;
     abstract?: string | null;
     keywords?: string[];
+    has_references?: boolean;
     children: ReaderNode[];
 };
 
@@ -3538,6 +3539,12 @@ function ReaderPage({
     const stageRef = useRef<HTMLDivElement | null>(null);
     const nodes = reader ? flattenReaderNodes(reader.nodes) : [];
     const currentIndex = nodes.findIndex((node) => node.id === currentNodeId);
+    const selectedNode = nodes.find((node) => node.id === currentNodeId);
+    const activeChapterId = selectedNode
+        ? (selectedNode.depth === 1
+            ? selectedNode.id
+            : (reader ? findReaderAncestors(reader.nodes, selectedNode.id)?.[0] ?? null : null))
+        : null;
     const outlineLevel = Math.max(content?.depth ?? 1, 1);
     const HeadingTag = outlineLevel <= 6 ? `h${outlineLevel}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' : 'div';
     const headingFontSize = outlineLevel <= 5
@@ -3746,6 +3753,20 @@ function ReaderPage({
     }, [book.slug, currentNodeId, reader]);
 
     useEffect(() => {
+        if (
+            activeHeadingId !== 'chapter-references'
+            || !content
+            || content.id !== activeChapterId
+            || content.depth !== 1
+        ) return;
+
+        const frame = window.requestAnimationFrame(() => {
+            document.getElementById('chapter-references')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [activeChapterId, activeHeadingId, content]);
+
+    useEffect(() => {
         if (!auth.authenticated || !reader || !currentNodeId || !content || content.id !== currentNodeId) return;
         const maximumScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         const percent = maximumScroll === 0 ? 0 : Math.min(100, Math.round((scrollPosition / maximumScroll) * 100));
@@ -3857,6 +3878,16 @@ function ReaderPage({
         window.requestAnimationFrame(() => {
             document.getElementById(headingId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
+    }
+
+    function selectChapterReferences(chapterId: number) {
+        if (currentNodeId === chapterId) {
+            selectHeading('chapter-references');
+            return;
+        }
+
+        selectNode(chapterId);
+        setActiveHeadingId('chapter-references');
     }
 
     async function searchReader(event: FormEvent<HTMLFormElement>) {
@@ -3979,11 +4010,28 @@ function ReaderPage({
                         )}
                         {node.children.length > 0 && expandedNodeIds.includes(node.id) && renderContents(node.children, level + 1)}
                         {activePane === 'chapter'
+                            && node.id === activeChapterId
+                            && expandedNodeIds.includes(node.id)
+                            && node.has_references && (
+                            <ol className="reader-toc-inline-sublist" aria-label="References">
+                                <li className="reader-inline-heading level-2">
+                                    <button
+                                        type="button"
+                                        className={activeHeadingId === 'chapter-references' ? 'active' : undefined}
+                                        title="References"
+                                        onClick={() => selectChapterReferences(node.id)}
+                                    >
+                                        References
+                                    </button>
+                                </li>
+                            </ol>
+                        )}
+                        {activePane === 'chapter'
                             && node.id === currentNodeId
                             && expandedNodeIds.includes(node.id)
-                            && inlineHeadings.some((heading) => heading.id === 'chapter-references' || heading.id === 'book-references') && (
-                            <ol className="reader-toc-inline-sublist" aria-label="References">
-                                {inlineHeadings.filter((heading) => heading.id === 'chapter-references' || heading.id === 'book-references').map((heading) => (
+                            && inlineHeadings.some((heading) => heading.id === 'book-references') && (
+                            <ol className="reader-toc-inline-sublist" aria-label="Book-level references">
+                                {inlineHeadings.filter((heading) => heading.id === 'book-references').map((heading) => (
                                     <li className={`reader-inline-heading level-${heading.level}`} key={heading.id}>
                                         <button
                                             type="button"

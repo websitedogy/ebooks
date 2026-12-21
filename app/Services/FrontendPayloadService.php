@@ -523,6 +523,12 @@ class FrontendPayloadService
             $indexMap = $book->nodeIndexMap($allNodes);
             $byParent = $allNodes->groupBy(fn (BookNode $node): int => (int) ($node->parent_id ?? 0));
             $roots = $byParent->get(0, collect())->values();
+            $chapterReferenceIds = $book->nodes()
+                ->where('depth', 1)
+                ->whereNotNull('references_html')
+                ->where('references_html', '<>', '')
+                ->pluck('id')
+                ->flip();
 
             $preliminaryPages = $book->materials
                 ->where('category', 'preliminary_page')
@@ -561,7 +567,7 @@ class FrontendPayloadService
                 ->values()
                 ->all();
 
-            $nodesTree = $roots->map(fn (BookNode $node): array => $this->nodeTree($node, $byParent, $indexMap))->values()->all();
+            $nodesTree = $roots->map(fn (BookNode $node): array => $this->nodeTree($node, $byParent, $indexMap, $chapterReferenceIds))->values()->all();
 
             return [
                 'book' => [
@@ -801,9 +807,10 @@ class FrontendPayloadService
     /**
      * @param Collection<int, Collection<int, BookNode>> $byParent
      * @param array<int, string> $indexMap
+     * @param Collection<int, int> $chapterReferenceIds
      * @return array<string, mixed>
      */
-    private function nodeTree(BookNode $node, Collection $byParent, array $indexMap): array
+    private function nodeTree(BookNode $node, Collection $byParent, array $indexMap, Collection $chapterReferenceIds): array
     {
         $children = $byParent->get($node->id, collect())->values();
 
@@ -820,7 +827,8 @@ class FrontendPayloadService
             'page_end' => $node->page_end,
             'abstract' => $node->abstract,
             'keywords' => $node->keywords ?? [],
-            'children' => $children->map(fn (BookNode $child): array => $this->nodeTree($child, $byParent, $indexMap))->values()->all(),
+            'has_references' => $node->depth === 1 && $chapterReferenceIds->has($node->id),
+            'children' => $children->map(fn (BookNode $child): array => $this->nodeTree($child, $byParent, $indexMap, $chapterReferenceIds))->values()->all(),
         ];
     }
 
