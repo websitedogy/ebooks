@@ -121,6 +121,12 @@
                 ? url($citationPdfUrl)
                 : '';
         }
+        $citationAuthors = array_values(array_filter(array_map(
+            fn ($author) => trim((string) $author),
+            $citationAuthors,
+        )));
+        $citationAuthorText = implode('; ', $citationAuthors);
+        $citationItemType = $citationNode !== null || $hasInitialNode ? 'Chapter' : 'Book';
     @endphp
     <title>{{ $seoMeta['title'] }}</title>
     <meta name="description" content="{{ $seoMeta['description'] }}">
@@ -166,10 +172,14 @@
 
     @if ($citationActive)
         <meta name="citation_title" content="{{ $citationTitle }}" data-rasa-citation>
+        <meta name="DC.Title" content="{{ $citationTitle }}" data-rasa-citation>
+        <meta name="DC.Type" content="{{ $citationItemType }}" data-rasa-citation>
+        @if($citationAuthorText !== '')
+            <meta name="author" content="{{ $citationAuthorText }}" data-rasa-citation>
+        @endif
         @foreach($citationAuthors as $citationAuthor)
-            @if($citationAuthor)
-                <meta name="citation_author" content="{{ trim($citationAuthor) }}" data-rasa-citation>
-            @endif
+            <meta name="citation_author" content="{{ $citationAuthor }}" data-rasa-citation>
+            <meta name="DC.Creator" content="{{ $citationAuthor }}" data-rasa-citation>
         @endforeach
         <meta name="citation_publication_date" content="{{ $citationDate }}" data-rasa-citation>
         @if ($citationIsbn)

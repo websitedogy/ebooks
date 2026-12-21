@@ -1968,14 +1968,18 @@ function updateCitationMetadata(page: Page, book: Book | null) {
     if (!book) return;
 
     const bookPeople = book.book_type === 'edited' ? (book.volume_editors ?? []) : (book.book_authors ?? []);
+    const creatorNames = (bookPeople.map((person) => person.full_name).filter(Boolean).length
+        ? bookPeople.map((person) => person.full_name).filter(Boolean)
+        : book.author.split(/\r?\n/).map((author) => author.trim()).filter(Boolean));
     const metadata: Array<[string, string]> = [
         ['citation_title', book.title],
-        ...((bookPeople.map((person) => person.full_name).filter(Boolean).length
-            ? bookPeople.map((person) => person.full_name).filter(Boolean)
-            : book.author.split(/\r?\n/).map((author) => author.trim()).filter(Boolean))
-            .map((author): [string, string] => ['citation_author', author])),
+        ['DC.Type', 'Book'],
+        ['DC.Title', book.title],
+        ...creatorNames.map((author): [string, string] => ['citation_author', author]),
+        ...creatorNames.map((author): [string, string] => ['DC.Creator', author]),
         ['citation_publication_date', book.publication_date || String(book.published_year)],
     ];
+    if (creatorNames.length) metadata.push(['author', creatorNames.join('; ')]);
     if (book.isbn?.trim()) metadata.push(['citation_isbn', book.isbn.trim()]);
     const doi = getCitationDoi(book);
     if (doi) metadata.push(['citation_doi', doi]);

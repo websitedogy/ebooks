@@ -115,12 +115,13 @@ class BookExportService
     public function citation(Book $book, string $format, PublisherSetting $settings): string
     {
         $metadata = $book->publishingMetadata($settings);
-        $authors = preg_split('/[\r\n;]+/', $book->author, -1, PREG_SPLIT_NO_EMPTY) ?: [$book->author];
+        $creators = $book->contributorNames();
+        $creatorField = $book->book_type === 'edited' ? 'editor' : 'author';
 
         if ($format === 'bibtex') {
             $fields = [
                 'title' => $book->title,
-                'author' => implode(' and ', $authors),
+                $creatorField => implode(' and ', $creators),
                 'year' => (string) $book->published_year,
                 'publisher' => $metadata['imprint_name'],
                 'address' => $metadata['country'],
@@ -144,8 +145,8 @@ class BookExportService
         }
 
         $lines = ['TY  - BOOK'];
-        foreach ($authors as $author) {
-            $lines[] = 'AU  - '.$author;
+        foreach ($creators as $creator) {
+            $lines[] = ($book->book_type === 'edited' ? 'ED' : 'AU').'  - '.$creator;
         }
         $lines[] = 'TI  - '.$book->title;
         $lines[] = 'PY  - '.$book->published_year;
@@ -326,15 +327,21 @@ class BookExportService
     private function documentHtml(Book $book, string $sections): string
     {
         $metadata = $book->publishingMetadata(PublisherSetting::current());
+        $creators = $book->contributorNames();
+        $creatorLabel = $book->book_type === 'edited' ? 'Volume Editors' : 'Authors';
+        $creatorNames = implode('; ', $creators);
 
-        return '<!doctype html><html lang="en"><head><meta charset="UTF-8"><style>'
+        return '<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>'.e($book->title).'</title>'
+            .'<meta name="author" content="'.e($creatorNames).'"><meta name="description" content="'.e($book->title).'">'
+            .'<meta name="keywords" content="Book, '.e($book->book_type === 'edited' ? 'Edited Volume' : 'Ebook').'">'
+            .'<style>'
             .'@page{margin:22mm 18mm}body{font-family:"DejaVu Sans",sans-serif;font-size:11pt;line-height:1.55;color:#17233a}'
             .'h1{font-size:24pt;margin:0 0 8mm}.book-node-heading--level-1{font-size:21pt;margin:8mm 0 4mm}.book-node-heading--level-2{font-size:17pt;margin:6mm 0 3mm 24px}.book-node-heading--level-3{font-size:15pt;margin:5mm 0 2mm 48px}.book-node-heading--level-4{font-size:13pt;margin:4mm 0 2mm 72px}.book-node-heading--level-5{font-size:12pt;margin:3mm 0 2mm 96px}'
             .'p{margin:0 0 4mm}img{max-width:100%;height:auto}table{width:100%;border-collapse:collapse}'
             .'.chapter-references p,.chapter-references li,#book-references p,#book-references li{padding-left:24pt;text-indent:-24pt;text-align:left;margin:0 0 3.5mm}.chapter-references ul,.chapter-references ol,#book-references ul,#book-references ol{list-style:none;padding-left:0;margin:0}'
             .'th,td{border:1px solid #8792a3;padding:4px;text-align:left}a{color:#174a78}'
             .'</style></head><body><header><p>'.e($metadata['imprint_name']).' · '.e($metadata['publisher_name']).'</p>'
-            .'<h1>'.e($book->title).'</h1><p>'.e($book->author).' · '.e((string) $book->published_year).'</p>'
+            .'<h1>'.e($book->title).'</h1><p>'.e($creatorLabel.': '.$creatorNames).' · '.e((string) $book->published_year).'</p>'
             .'<p>'.e($metadata['country']).' · License: '.e($metadata['license']).'</p></header>'
             .'<main>'.$sections.'</main></body></html>';
     }
@@ -353,13 +360,20 @@ class BookExportService
             $items[] = '<item id="image-'.basename($path, '.'.pathinfo($path, PATHINFO_EXTENSION)).'" href="'.self::xml($path).'" media-type="'.self::xml($asset['mime_type']).'"/>';
         }
         $identifier = 'urn:uuid:'.Str::uuid();
+        $creatorRole = $book->book_type === 'edited' ? 'edt' : 'aut';
+        $creators = '';
+        foreach ($book->contributorNames() as $index => $creator) {
+            $creatorId = 'creator-'.$index;
+            $creators .= '<dc:creator id="'.$creatorId.'">'.self::xml($creator).'</dc:creator>'
+                .'<meta refines="#'.$creatorId.'" property="role" scheme="marc:relators">'.$creatorRole.'</meta>';
+        }
 
         return '<?xml version="1.0" encoding="UTF-8"?>'
             .'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="en" prefix="dcterms: http://purl.org/dc/terms/">'
             .'<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
             .'<dc:identifier id="book-id">'.$identifier.'</dc:identifier>'
             .'<dc:title>'.self::xml($book->title).'</dc:title>'
-            .'<dc:creator>'.self::xml($book->author).'</dc:creator>'
+            .$creators
             .'<dc:language>en</dc:language>'
             .'<dc:publisher>'.self::xml($metadata['imprint_name']).'</dc:publisher>'
             .'<dc:rights>'.self::xml($metadata['license']).'</dc:rights>'
@@ -370,10 +384,13 @@ class BookExportService
 
     private function epubBookXhtml(Book $book, array $metadata, string $sections): string
     {
+        $creatorLabel = $book->book_type === 'edited' ? 'Volume Editors' : 'Authors';
+        $creatorNames = implode(', ', $book->contributorNames());
+
         return '<?xml version="1.0" encoding="UTF-8"?>'
             .'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">'
             .'<head><title>'.self::xml($book->title).'</title><link rel="stylesheet" type="text/css" href="style.css"/></head>'
-            .'<body><section epub:type="titlepage"><h1>'.self::xml($book->title).'</h1><p>'.self::xml($book->author).'</p>'
+            .'<body><section epub:type="titlepage"><h1>'.self::xml($book->title).'</h1><p>'.self::xml($creatorLabel.': '.$creatorNames).'</p>'
             .'<p>'.self::xml($metadata['imprint_name']).' · '.self::xml($metadata['country']).'</p>'
             .'<p>License: '.self::xml($metadata['license']).'</p></section>'
             .'<main epub:type="bodymatter">'.$sections.'</main></body></html>';

@@ -835,6 +835,48 @@ class PublishingWorkflowTest extends TestCase
         ])->assertRedirect(route('admin.books.materials.edit', $book));
 
         $this->post(route('admin.books.publish', $book))->assertRedirect();
+        $this->get(route('books.show', $book->slug))
+            ->assertOk()
+            ->assertSee('<meta name="author" content="Editor One; Editor Two" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Type" content="Book" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Creator" content="Editor One" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_author" content="Editor Two" data-rasa-citation>', false)
+            ->assertSee('"@type":"Book"', false)
+            ->assertSee('"editor":[{"@type":"Person","name":"Editor One"', false);
+
+        $pdfContents = $this->get(route('books.download', ['slug' => $book->slug, 'format' => 'pdf']))
+            ->assertOk()
+            ->getContent();
+        $pdfMetadataValue = static fn (string $value): string => "\xFE\xFF".mb_convert_encoding($value, 'UTF-16BE', 'UTF-8');
+        $this->assertStringContainsString('/Title ('.$pdfMetadataValue('Research Advances').')', $pdfContents);
+        $this->assertStringContainsString('/Author ('.$pdfMetadataValue('Editor One; Editor Two').')', $pdfContents);
+
+        $this->get(route('books.citation', ['slug' => $book->slug, 'format' => 'bibtex']))
+            ->assertOk()
+            ->assertSee('editor = {Editor One and Editor Two}');
+        $this->get(route('books.citation', ['slug' => $book->slug, 'format' => 'ris']))
+            ->assertOk()
+            ->assertSee('ED  - Editor One')
+            ->assertSee('ED  - Editor Two');
+
+        $epubResponse = $this->get(route('books.download', ['slug' => $book->slug, 'format' => 'epub']))
+            ->assertOk();
+        $epubPath = $epubResponse->baseResponse->getFile()->getPathname();
+        $archive = new \ZipArchive;
+        try {
+            $this->assertSame(true, $archive->open($epubPath));
+            $opf = $archive->getFromName('OEBPS/content.opf');
+            $this->assertIsString($opf);
+            $this->assertStringContainsString('<dc:creator id="creator-0">Editor One</dc:creator>', $opf);
+            $this->assertStringContainsString('property="role" scheme="marc:relators">edt</meta>', $opf);
+            $xhtml = $archive->getFromName('OEBPS/book.xhtml');
+            $this->assertIsString($xhtml);
+            $this->assertStringContainsString('Volume Editors: Editor One, Editor Two', $xhtml);
+        } finally {
+            $archive->close();
+            @unlink($epubPath);
+        }
+
         $this->getJson('/api/books/research-advances')
             ->assertOk()
             ->assertJsonPath('data.book_type', 'edited')
