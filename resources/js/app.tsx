@@ -2874,29 +2874,23 @@ function DetailPage({
     const doiUrl = getDoiUrl(book.doi);
     const publicationDate = book.publication_date?.slice(0, 10).replace(/-/g, '/') || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
-    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
-    if (book.issue_number != null) publicationMetadata.push({ label: 'Issue', value: book.issue_number });
-    if (publicationDate) {
-        publicationMetadata.push({ label: 'Published On', value: publicationDate });
-    }
-    if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
-    if (book.print_isbn) publicationMetadata.push({ label: 'Print ISBN', value: book.print_isbn });
-    if (!book.ebook_isbn && !book.print_isbn && book.isbn) publicationMetadata.push({ label: 'ISBN', value: book.isbn });
     if (book.edition_number != null) publicationMetadata.push({ label: 'Edition', value: book.edition_number });
-    if (book.series_name) publicationMetadata.push({ label: 'Series', value: book.series_name });
-    if (book.series_issn) publicationMetadata.push({ label: 'Series ISSN', value: book.series_issn });
-    if (book.publication_language) {
-        publicationMetadata.push({
-            label: 'Language',
-            value: `${book.publication_language.charAt(0).toUpperCase()}${book.publication_language.slice(1)}`,
-        });
-    }
+    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
+    if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
     if (book.doi && doiUrl) {
         publicationMetadata.push({
             label: 'DOI',
             value: <a href={doiUrl} target="_blank" rel="noreferrer">{book.doi.replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '')}</a>,
         });
     }
+    if (book.publication_language) {
+        publicationMetadata.push({
+            label: 'Language',
+            value: `${book.publication_language.charAt(0).toUpperCase()}${book.publication_language.slice(1)}`,
+        });
+    }
+    if (publicationDate) publicationMetadata.push({ label: 'Published On', value: publicationDate });
+    publicationMetadata.push({ label: 'Published by', value: publisherSettings.publisher_name.toUpperCase() });
 
     return (
         <main className="page-shell">
@@ -3965,7 +3959,7 @@ function ReaderPage({
                             && expandedNodeIds.includes(node.id)
                             && inlineHeadings.length > 0 && (
                             <ol className="reader-toc-inline-sublist" aria-label="Headings in this section">
-                                {inlineHeadings.map((heading) => (
+                                {inlineHeadings.filter((heading) => heading.id !== 'chapter-references' && heading.id !== 'book-references').map((heading) => (
                                     <li className={`reader-inline-heading level-${heading.level}`} key={heading.id}>
                                         <button
                                             type="button"
@@ -3980,6 +3974,25 @@ function ReaderPage({
                             </ol>
                         )}
                         {node.children.length > 0 && expandedNodeIds.includes(node.id) && renderContents(node.children, level + 1)}
+                        {activePane === 'chapter'
+                            && node.id === currentNodeId
+                            && expandedNodeIds.includes(node.id)
+                            && inlineHeadings.some((heading) => heading.id === 'chapter-references' || heading.id === 'book-references') && (
+                            <ol className="reader-toc-inline-sublist" aria-label="References">
+                                {inlineHeadings.filter((heading) => heading.id === 'chapter-references' || heading.id === 'book-references').map((heading) => (
+                                    <li className={`reader-inline-heading level-${heading.level}`} key={heading.id}>
+                                        <button
+                                            type="button"
+                                            className={activeHeadingId === heading.id ? 'active' : undefined}
+                                            title={heading.title}
+                                            onClick={() => selectHeading(heading.id)}
+                                        >
+                                            {heading.title}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
                     </li>
                 );
             })}
@@ -4160,6 +4173,13 @@ function ReaderPage({
                                                 <section id="chapter-abstract" className="reader-abstract-section">
                                                     <h3>Abstract</h3>
                                                     <div className="reader-content" dangerouslySetInnerHTML={{ __html: content.abstract }} />
+                                                    {currentIndex >= 0 && currentIndex < nodes.length - 1 && (
+                                                        <nav className="reader-abstract-pagination" aria-label="Continue reading">
+                                                            <button type="button" className="button-primary" onClick={() => selectNode(nodes[currentIndex + 1].id)}>
+                                                                Next section <ArrowRight size={14} />
+                                                            </button>
+                                                        </nav>
+                                                    )}
                                                 </section>
                                             )}
                                             {outlineLevel === 1 && !!content.keywords.length && (
