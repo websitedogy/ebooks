@@ -610,9 +610,9 @@ a { color: inherit; text-decoration: none; }
 .reader-references--apa7 .reader-content li:last-child,
 .reader-references--apa7 .reader-content .apa7-ref-entry:last-child { margin-bottom: 0; }
 .reader-references--apa7 .reader-content a,
-.reader-references--apa7 .reader-content a:visited { color: #0563c1; text-decoration: none; overflow-wrap: anywhere; }
+.reader-references--apa7 .reader-content a:visited { color: #174a83 !important; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .reader-references--apa7 .reader-content a:hover,
-.reader-references--apa7 .reader-content a:focus-visible { color: #0563c1; text-decoration: underline; }
+.reader-references--apa7 .reader-content a:focus-visible { color: #103b6e !important; text-decoration: underline; }
 .reader-main { width: min(100%, 210mm); min-width: 0; min-height: 297mm; margin: 0 auto; padding: clamp(28px, 5vw, 72px); border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 14px rgba(18, 41, 70, 0.08); }
 .reader-section-toolbar { margin-bottom: 22px; color: #7c8794; font-size: 11px; }
 .reader-section-toolbar .button-outline { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
@@ -638,7 +638,10 @@ a { color: inherit; text-decoration: none; }
 .reader-content .footnotes { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font: 14px/1.7 'DM Sans', sans-serif; }
 .reader-content .footnotes h2 { font: 22px/1.2 var(--serif); }
 .reader-content math { display: inline-block; max-width: 100%; vertical-align: middle; }
-.reader-content a { color: #8a682e; overflow-wrap: anywhere; }
+.reader-content a,
+.reader-content a:visited { color: #174a83 !important; font-weight: 600; overflow-wrap: anywhere; }
+.reader-content a:hover,
+.reader-content a:focus-visible { color: #103b6e !important; text-decoration: underline; }
 .reader-pagination { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); }
 .reader-pagination button { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .reader-pagination button:disabled { opacity: .45; cursor: not-allowed; }
@@ -1646,6 +1649,10 @@ main.page-shell:has(.hierarchical-reader) {
 .reader-content {
     font: 400 17px/1.78 var(--font-display);
     color: #243347;
+}
+.reader-content .citation-highlight {
+    color: #174a83 !important;
+    font-weight: 600;
 }
 .reader-content :where(p, li, span, div, td, th, blockquote):not(code):not(pre):not(math *) {
     font-family: inherit !important;
