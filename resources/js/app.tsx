@@ -4850,8 +4850,8 @@ function Footer({
                     <div className="footer-column footer-contact">
                         <strong>Contact Us</strong>
                         <button onClick={onContact}>Contact RASA Ebooks</button>
-                        <a href="mailto:support@rasaedu.org"><Mail size={18} /><span>support@rasaedu.org</span></a>
-                        <a href="tel:+919876543210"><Phone size={18} /><span>+91 98765 43210</span></a>
+                        <a href="mailto:editor@ebooks.rasaedu.org"><Mail size={18} /><span>editor@ebooks.rasaedu.org</span></a>
+                        <a href="tel:+918121184095"><Phone size={18} /><span>81211 84095</span></a>
                         <span className="footer-location"><MapPin size={18} /><span>Hyderabad, Telangana, India</span></span>
                     </div>
                 </div>
