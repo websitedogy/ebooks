@@ -2879,7 +2879,7 @@ function DetailPage({
     const publicationDate = book.publication_date?.slice(0, 10).replace(/-/g, '/') || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
     if (book.edition_number != null) publicationMetadata.push({ label: 'Edition', value: book.edition_number });
-    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
+    if (book.volume_number != null) publicationMetadata.push({ label: 'Edition', value: book.volume_number });
     if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
     if (book.doi && doiUrl) {
         publicationMetadata.push({
