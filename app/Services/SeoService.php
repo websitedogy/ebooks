@@ -127,6 +127,10 @@ class SeoService
         switch ($page) {
             case 'home':
                 $latest = $context['latestBooks'] ?? [];
+                $meta['title'] = "{$siteName} | Open-Access Academic Books";
+                $meta['description'] = "{$siteName} publishes peer-reviewed open-access academic ebooks, books, monographs, and edited volumes. Read, download, and cite scholarly books free online.";
+                $meta['og_title'] = $meta['title'];
+                $meta['og_description'] = $meta['description'];
                 $meta['schema_graph'] = [
                     $organizationNode,
                     $websiteNode,

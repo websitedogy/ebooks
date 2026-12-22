@@ -21,6 +21,16 @@ class SeoTechnicalTest extends TestCase
             ->assertSee('Sitemap:');
     }
 
+    public function test_homepage_highlights_rasa_ebooks_brand_and_open_access_books_in_seo_metadata(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<title>RASA Ebooks | Open-Access Academic Books</title>', false)
+            ->assertSee('name="description" content="RASA Ebooks publishes peer-reviewed open-access academic ebooks, books, monographs, and edited volumes.', false)
+            ->assertSee('<h1>RASA Ebooks</h1>', false)
+            ->assertSee('"@type":"WebSite"', false);
+    }
+
     public function test_staging_robots_allows_crawling_so_the_noindex_directive_can_be_seen(): void
     {
         $this->app['env'] = 'staging';
