@@ -4,7 +4,6 @@ import {
     ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
     ChevronUp, Download, Globe2, House, Mail, MapPin, Menu, Phone, Quote, Search, Share2, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { GrandOpening, shouldShowGrandOpening } from './components/GrandOpening';
 import './bootstrap';
 
 type Contributor = {
@@ -648,7 +647,6 @@ function App() {
     const [googlePromptOpen, setGooglePromptOpen] = useState(false);
     const [googleBusy, setGoogleBusy] = useState(false);
     const [googleNotice, setGoogleNotice] = useState('');
-    const [showGrandOpening, setShowGrandOpening] = useState<boolean>(() => initialPage === 'home' && shouldShowGrandOpening());
 
     useEffect(() => {
         if (initialAuthState.status) {
@@ -657,7 +655,7 @@ function App() {
     }, []);
 
     useEffect(() => {
-        if (auth.authenticated || !auth.google_client_id || (showGrandOpening && page === 'home')) return;
+        if (auth.authenticated || !auth.google_client_id) return;
 
         let cancelled = false;
         let initialized = false;
@@ -728,7 +726,7 @@ function App() {
         return () => {
             cancelled = true;
         };
-    }, [auth.authenticated, auth.google_client_id, auth.google_one_tap_url, showGrandOpening, page]);
+    }, [auth.authenticated, auth.google_client_id, auth.google_one_tap_url, page]);
 
     function dismissGooglePrompt() {
         try {
@@ -1410,7 +1408,7 @@ function App() {
                 onContact={openContact}
                 settings={publisherSettings}
             />
-            {googlePromptOpen && !auth.authenticated && !(showGrandOpening && page === 'home') && (
+            {googlePromptOpen && !auth.authenticated && (
                 <aside className="google-top-right-card" role="dialog" aria-label="Sign in with Google">
                     <div className="google-top-right-head">
                         <span className="google-top-right-brand">
@@ -1430,13 +1428,6 @@ function App() {
                 </aside>
             )}
             {toast && <div className="toast" role="status">{toast}</div>}
-            {showGrandOpening && page === 'home' && (
-                <GrandOpening
-                    logoWebp={window.rasaAssetUrls?.logoWebp ?? '/downloads/logo.webp'}
-                    logoFallback={window.rasaAssetUrls?.logoFallback ?? '/downloads/logo.png'}
-                    onComplete={() => setShowGrandOpening(false)}
-                />
-            )}
         </>
     );
 }

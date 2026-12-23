@@ -262,36 +262,10 @@
     @if(!auth()->check() && filled(config('services.google.client_id')))
         <script src="https://accounts.google.com/gsi/client" async defer></script>
     @endif
-    @if(($initialData['page'] ?? '') === 'home')
-        <style>
-            html.rasa-go-pending, html.rasa-go-pending body { overflow: hidden !important; background: #220309 !important; }
-            html.rasa-go-pending #rasa-go-preboot {
-                position: fixed; inset: 0; z-index: 1190; display: flex; align-items: center; justify-content: center;
-                background: radial-gradient(circle at 50% 42%, #6d0e22 0%, #440714 48%, #22030a 100%);
-            }
-            html:not(.rasa-go-pending) #rasa-go-preboot { display: none; }
-        </style>
-        <script>
-            (function () {
-                try {
-                    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    if (!reduced && window.sessionStorage.getItem('rasa_grand_opening_seen') !== '1') {
-                        document.documentElement.classList.add('rasa-go-pending');
-                        window.setTimeout(function () {
-                            document.documentElement.classList.remove('rasa-go-pending');
-                        }, 4000);
-                    }
-                } catch (e) {}
-            })();
-        </script>
-    @endif
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
 </head>
 <body>
-    @if(($initialData['page'] ?? '') === 'home')
-        <div id="rasa-go-preboot" aria-hidden="true"></div>
-    @endif
     <div id="app">@include('partials.ssr-shell')</div>
 </body>
 </html>
