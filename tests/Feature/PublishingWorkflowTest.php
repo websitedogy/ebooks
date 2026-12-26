@@ -930,6 +930,8 @@ class PublishingWorkflowTest extends TestCase
             'imprint_name' => 'Example Ebooks',
             'publisher_website' => 'press.example.test',
             'ebook_portal' => 'books.example.test',
+            'publisher_ringgold' => '857209',
+            'publisher_isni' => '0000 0005 3173 3941',
             'country' => 'India',
             'doi_prefix' => '10.12345',
             'default_license' => 'CC BY-NC 4.0',
@@ -953,6 +955,8 @@ class PublishingWorkflowTest extends TestCase
         $this->assertSame('Example Ebooks', $book->imprint_name);
         $this->assertSame('https://press.example.test', $book->publisher_website);
         $this->assertSame('https://books.example.test', $book->ebook_portal);
+        $this->assertSame('857209', PublisherSetting::current()->publisher_ringgold);
+        $this->assertSame('0000 0005 3173 3941', PublisherSetting::current()->publisher_isni);
         $this->assertSame('10.12345', $book->doi_prefix);
         $this->assertSame('CC BY-NC 4.0', $book->license);
 
@@ -1278,6 +1282,9 @@ class PublishingWorkflowTest extends TestCase
             'node_type' => 'chapter',
             'sort_order' => 1,
             'depth' => 1,
+            'subtitle' => 'Chapter subtitle',
+            'page_start' => 1,
+            'page_end' => 12,
             'content_html' => '<p>Published chapter text.</p>',
             'citation_author' => "Chapter Author\nSecond Author",
             'citation_publication_date' => '2025-11',
@@ -1309,10 +1316,12 @@ class PublishingWorkflowTest extends TestCase
             ->assertJsonPath('data.citation_author', "Book Author One\nBook Author Two");
         $this->get('/books/reading-title/chapters/chapter-one')
             ->assertOk()
-            ->assertSee('<meta name="citation_title" content="Chapter One" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_title" content="Chapter One: Chapter subtitle" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_author" content="Book Author One" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_author" content="Book Author Two" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_publication_date" content="2025-11" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publication_date" content="2025/11" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_firstpage" content="1" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_lastpage" content="12" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_isbn" content="978-1-23456-789-0" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_doi" content="10.67511/reading-title" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_pdf_url" content="http://localhost/downloads/chapter-one.pdf" data-rasa-citation>', false);

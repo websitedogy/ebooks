@@ -97,6 +97,8 @@ type PublisherSettings = {
     imprint_name: string;
     publisher_website: string;
     ebook_portal: string;
+    publisher_ringgold: string | null;
+    publisher_isni: string | null;
     country: string;
     doi_prefix: string;
     default_license: string;
@@ -258,6 +260,8 @@ const publisherSettings: PublisherSettings = window.rasaPublisherSettings ?? {
     imprint_name: 'RASA Ebooks',
     publisher_website: 'https://rasaedu.org',
     ebook_portal: 'https://www.ebooks.rasaedu.org',
+    publisher_ringgold: null,
+    publisher_isni: null,
     country: 'India',
     doi_prefix: '10.67511',
     default_license: 'CC BY 4.0',
@@ -1641,10 +1645,6 @@ function HomePage(props: {
                                     <dt>Publisher Support Email</dt>
                                     <dd><a href="mailto:editor.ebooks@rasaedu.org">editor.ebooks@rasaedu.org</a></dd>
                                 </div>
-                                <div className="bjiks-profile-row">
-                                    <dt>Website</dt>
-                                    <dd><a href="https://ebooks.rasaedu.org" target="_blank" rel="noreferrer">ebooks.rasaedu.org</a></dd>
-                                </div>
                             </dl>
                             <h4>Continuous Book Publishing</h4>
                             <p className="bjiks-profile-note">
@@ -1852,6 +1852,14 @@ function upsertCanonical(href: string) {
     link.href = href;
 }
 
+function titleWithSubtitle(title: string, subtitle?: string | null): string {
+    const cleanTitle = title.trim();
+    const cleanSubtitle = subtitle?.trim() ?? '';
+    return cleanSubtitle && !cleanTitle.toLowerCase().includes(cleanSubtitle.toLowerCase())
+        ? `${cleanTitle}: ${cleanSubtitle}`
+        : cleanTitle;
+}
+
 function updateSeoHead(
     page: Page,
     ctx: {
@@ -1911,14 +1919,30 @@ function updateSeoHead(
         description = (ctx.author.biography || `Explore open-access scholarly books and chapters by ${ctx.author.name} on ${siteName}.`).slice(0, 160);
         canonical = `${base}/authors/${ctx.author.slug}`;
     } else if (page === 'detail' && ctx.book) {
-        title = ctx.book.seo_title || `${ctx.book.title} | ${siteName}`;
+        const displayTitle = titleWithSubtitle(ctx.book.title, ctx.book.subtitle);
+        title = ctx.book.seo_title
+            ? `${titleWithSubtitle(ctx.book.seo_title, ctx.book.subtitle)}`
+            : `${displayTitle} | ${siteName}`;
         description = (ctx.book.meta_description || ctx.book.description || `${ctx.book.title} by ${ctx.book.author} — Open-access ${ctx.book.category} book.`).slice(0, 160);
         canonical = ctx.book.canonical_url || `${base}/book-view.php?${encodeURIComponent(ctx.book.slug)}`;
         if (!seoRuntime.noindex_env && ctx.book.meta_robots) robots = ctx.book.meta_robots;
     } else if (page === 'reader' && ctx.book) {
         const nodeSlug = getReaderNodeSlugFromLocation();
-        title = `Read ${ctx.book.title} Online | ${siteName}`;
-        description = (ctx.book.meta_description || ctx.book.description || `Read ${ctx.book.title} online for free on ${siteName}.`).slice(0, 160);
+        const displayBookTitle = titleWithSubtitle(ctx.book.title, ctx.book.subtitle);
+        const findNode = (nodes: ReaderNode[]): ReaderNode | null => {
+            for (const node of nodes) {
+                if (node.slug === nodeSlug) return node;
+                const nestedNode = findNode(node.children);
+                if (nestedNode) return nestedNode;
+            }
+            return null;
+        };
+        const chapter = nodeSlug ? findNode(ctx.book.outline_nodes ?? []) : null;
+        const chapterTitle = chapter ? titleWithSubtitle(chapter.title, chapter.subtitle) : '';
+        title = chapter
+            ? `${chapterTitle} — ${displayBookTitle} | ${siteName}`
+            : `Read ${displayBookTitle} Online | ${siteName}`;
+        description = (ctx.book.meta_description || ctx.book.description || `Read ${displayBookTitle} online for free on ${siteName}.`).slice(0, 160);
         canonical = nodeSlug
             ? (nodeSlug.includes('.')
                 ? `${base}/chapter-view.php?${encodeURIComponent(nodeSlug)}`
@@ -1950,38 +1974,77 @@ function updateSeoHead(
 }
 
 function updateCitationMetadata(page: Page, book: Book | null) {
-    const isBookPage = page === 'detail' || page === 'reader';
-    if (!isBookPage) {
+    if (page !== 'detail' && page !== 'reader') {
         document.head.querySelectorAll('meta[data-rasa-citation]').forEach((meta) => meta.remove());
         return;
     }
 
-    if (!book) return;
+    if (page === 'reader' || !book) return;
 
     const bookPeople = book.book_type === 'edited' ? (book.volume_editors ?? []) : (book.book_authors ?? []);
     const creatorNames = (bookPeople.map((person) => person.full_name).filter(Boolean).length
         ? bookPeople.map((person) => person.full_name).filter(Boolean)
         : book.author.split(/\r?\n/).map((author) => author.trim()).filter(Boolean));
-    const metadata: Array<[string, string]> = [
-        ['citation_title', book.title],
+    const citationTitle = titleWithSubtitle(book.title, book.subtitle);
+    const pageStarts = (book.outline_nodes ?? [])
+        .filter((node) => node.depth === 1)
+        .flatMap((node) => node.page_start == null ? [] : [node.page_start]);
+    const pageEnds = (book.outline_nodes ?? [])
+        .filter((node) => node.depth === 1)
+        .flatMap((node) => node.page_end == null ? [] : [node.page_end]);
+    const publisherIsniValue = publisherSettings.publisher_isni?.trim() ?? '';
+    const publisherIsni = publisherIsniValue.replace(/\s+/g, '');
+    const canonicalUrl = book.canonical_url?.trim()
+        ? new URL(book.canonical_url, window.location.origin).toString()
+        : document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? window.location.href.split(/[?#]/)[0];
+    const publicationDate = (book.publication_date?.slice(0, 10) || String(book.published_year)).replace(/-/g, '/');
+    const metadata: Array<[string, string, string?]> = [
+        ['citation_title', citationTitle],
         ['DC.Type', 'Book'],
-        ['DC.Title', book.title],
+        ['DC.Title', citationTitle],
+        ['DC.Publisher', book.publisher_name || publisherSettings.publisher_name],
+        ['DC.Date', publicationDate.replace(/\//g, '-')],
         ...creatorNames.map((author): [string, string] => ['citation_author', author]),
         ...creatorNames.map((author): [string, string] => ['DC.Creator', author]),
-        ['citation_publication_date', book.publication_date || String(book.published_year)],
+        ['citation_publication_date', publicationDate],
+        ['citation_publisher', book.publisher_name || publisherSettings.publisher_name],
+        ['citation_abstract_html_url', canonicalUrl],
     ];
     if (creatorNames.length) metadata.push(['author', creatorNames.join('; ')]);
-    if (book.isbn?.trim()) metadata.push(['citation_isbn', book.isbn.trim()]);
+    const isbn = book.ebook_isbn?.trim() || book.isbn?.trim() || book.print_isbn?.trim();
+    if (isbn) metadata.push(['citation_isbn', isbn], ['DC.Identifier', isbn, 'ISBN']);
+    if (book.volume_number) metadata.push(['citation_volume', String(book.volume_number)]);
+    if (book.issue_number) metadata.push(['citation_issue', String(book.issue_number)]);
+    if (book.series_name?.trim()) metadata.push(['citation_series_title', book.series_name.trim()]);
+    if (book.series_issn?.trim()) metadata.push(['citation_issn', book.series_issn.trim()]);
+    if (book.edition_number) {
+        metadata.push(['citation_edition_number', String(book.edition_number)]);
+        metadata.push(['citation_edition', String(book.edition_number)]);
+    }
+    if (book.publication_language?.trim()) {
+        metadata.push(['citation_language', book.publication_language.trim()]);
+        metadata.push(['DC.Language', book.publication_language.trim()]);
+    }
+    if (pageStarts.length) metadata.push(['citation_firstpage', String(Math.min(...pageStarts))]);
+    if (pageEnds.length) metadata.push(['citation_lastpage', String(Math.max(...pageEnds))]);
+    if (publisherSettings.publisher_ringgold?.trim()) {
+        metadata.push(['citation_publisher_ringgold', publisherSettings.publisher_ringgold.trim()]);
+    }
+    if (publisherIsni) {
+        metadata.push(['citation_publisher_isni', publisherIsniValue]);
+        metadata.push(['citation_publisher_isni_url', `https://isni.org/isni/${publisherIsni}`]);
+    }
     const doi = getCitationDoi(book);
-    if (doi) metadata.push(['citation_doi', doi]);
+    if (doi) metadata.push(['citation_doi', doi], ['DC.Identifier', doi, 'DOI']);
     const pdfUrl = getPdfUrl(book);
     if (pdfUrl) metadata.push(['citation_pdf_url', new URL(pdfUrl, window.location.origin).toString()]);
 
     document.head.querySelectorAll('meta[data-rasa-citation]').forEach((meta) => meta.remove());
-    metadata.forEach(([name, content]) => {
+    metadata.forEach(([name, content, scheme]) => {
         const meta = document.createElement('meta');
         meta.name = name;
         meta.content = content;
+        if (scheme) meta.setAttribute('scheme', scheme);
         meta.dataset.rasaCitation = 'true';
         document.head.append(meta);
     });
@@ -2870,7 +2933,7 @@ function DetailPage({
     const publicationDate = book.publication_date?.slice(0, 10).replace(/-/g, '/') || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
     if (book.edition_number != null) publicationMetadata.push({ label: 'Edition', value: book.edition_number });
-    if (book.volume_number != null) publicationMetadata.push({ label: 'Edition', value: book.volume_number });
+    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
     if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
     if (book.doi && doiUrl) {
         publicationMetadata.push({
@@ -2885,7 +2948,10 @@ function DetailPage({
         });
     }
     if (publicationDate) publicationMetadata.push({ label: 'Published On', value: publicationDate });
-    publicationMetadata.push({ label: 'Published by', value: publisherSettings.publisher_name.toUpperCase() });
+    publicationMetadata.push({
+        label: 'Published by',
+        value: (book.publisher_name || publisherSettings.publisher_name).toUpperCase(),
+    });
 
     return (
         <main className="page-shell">
@@ -2941,15 +3007,6 @@ function DetailPage({
                                 ))}
                             </p>
                         )}
-                        {publicationMetadata.length > 0 && (
-                            <div className="detail-hero-metadata" aria-label="Publication details">
-                                {publicationMetadata.map((item) => (
-                                    <span className="detail-hero-metadata-item" key={item.label}>
-                                        <strong>{item.label}</strong> {item.value}
-                                    </span>
-                                ))}
-                            </div>
-                        )}
                     </div>
                 </div>
             </section>
@@ -2970,6 +3027,16 @@ function DetailPage({
                                 hideBios
                             />
                         </div>
+                    )}
+                    {publicationMetadata.length > 0 && (
+                        <dl className="detail-publication-metadata" aria-label="Publication details">
+                            {publicationMetadata.map((item) => (
+                                <div key={item.label}>
+                                    <dt>{item.label}</dt>
+                                    <dd>{item.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
                     )}
                     <div className="detail-facts">
                         <div className="detail-fact"><span>Published</span><strong>{publicationDate}</strong></div>
@@ -3083,8 +3150,10 @@ type ReaderPayload = {
         description: string;
         doi?: string | null;
         isbn?: string | null;
-        volume_number?: string | null;
-        edition_number?: string | null;
+        ebook_isbn?: string | null;
+        volume_number?: number | null;
+        edition_number?: number | null;
+        publication_language?: string | null;
         license?: string | null;
         publisher_name?: string | null;
         imprint_name?: string | null;
@@ -3787,11 +3856,34 @@ function ReaderPage({
     useEffect(() => {
         if (!content) return;
         const authors = content.citation_author.split(/\r?\n/).map((author) => author.trim()).filter(Boolean);
+        const citationTitle = content.subtitle?.trim() ? `${content.title}: ${content.subtitle.trim()}` : content.title;
+        const publisherIsniValue = publisherSettings.publisher_isni?.trim() ?? '';
+        const publisherIsni = publisherIsniValue.replace(/\s+/g, '');
+        const canonicalUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? window.location.href.split(/[?#]/)[0];
         const metadata: Array<[string, string]> = [
-            ['citation_title', content.title],
+            ['citation_title', citationTitle],
+            ['DC.Title', citationTitle],
+            ['DC.Type', 'Chapter'],
             ...authors.map((author): [string, string] => ['citation_author', author]),
-            ['citation_publication_date', content.citation_publication_date],
+            ['citation_publication_date', content.citation_publication_date.replace(/-/g, '/')],
+            ['citation_publisher', book.publisher_name || publisherSettings.publisher_name],
+            ['citation_abstract_html_url', canonicalUrl],
         ];
+        if (authors.length) metadata.push(['author', authors.join('; ')]);
+        if (book.volume_number) metadata.push(['citation_volume', String(book.volume_number)]);
+        if (book.issue_number) metadata.push(['citation_issue', String(book.issue_number)]);
+        if (book.series_name?.trim()) metadata.push(['citation_series_title', book.series_name.trim()]);
+        if (book.series_issn?.trim()) metadata.push(['citation_issn', book.series_issn.trim()]);
+        if (book.publication_language?.trim()) metadata.push(['citation_language', book.publication_language.trim()]);
+        if (content.page_start !== null) metadata.push(['citation_firstpage', String(content.page_start)]);
+        if (content.page_end !== null) metadata.push(['citation_lastpage', String(content.page_end)]);
+        if (publisherSettings.publisher_ringgold?.trim()) {
+            metadata.push(['citation_publisher_ringgold', publisherSettings.publisher_ringgold.trim()]);
+        }
+        if (publisherIsni) {
+            metadata.push(['citation_publisher_isni', publisherIsniValue]);
+            metadata.push(['citation_publisher_isni_url', `https://isni.org/isni/${publisherIsni}`]);
+        }
         if (content.citation_isbn) metadata.push(['citation_isbn', content.citation_isbn]);
         const doi = (content.citation_doi ?? '').replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '');
         const doiPrefix = (book.doi_prefix || publisherSettings.doi_prefix).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -3811,8 +3903,8 @@ function ReaderPage({
             meta.dataset.rasaCitation = 'true';
             document.head.append(meta);
         });
-        document.title = `${content.title} | ${book.title} | RASA Ebooks`;
-    }, [book.title, content]);
+        document.title = `${citationTitle} | ${titleWithSubtitle(book.title, book.subtitle)} | RASA Ebooks`;
+    }, [book, content]);
 
     useEffect(() => {
         if (hasRestoredInitialPosition.current || !reader || !currentNodeId || !content) return;
@@ -4188,13 +4280,6 @@ function ReaderPage({
                                                     <Share2 size={14} aria-hidden="true" />
                                                     <span>{shareCopied ? 'Link copied' : 'Share'}</span>
                                                 </button>
-                                                {displayDoi && (
-                                                    displayDoiUrl ? (
-                                                        <a className="reader-action-doi" href={displayDoiUrl} target="_blank" rel="noreferrer">{displayDoi} ↗</a>
-                                                    ) : (
-                                                        <span className="reader-action-doi">{displayDoi}</span>
-                                                    )
-                                                )}
                                             </div>
                                             {citeOpen && (
                                                 <div className="reader-cite-box">
@@ -4348,9 +4433,9 @@ function AboutPage({ onBrowse, settings }: { onBrowse: () => void; settings: Pub
                 </div>
             </header>
             <main className="about-panel">
-                <section>
+                <section className="about-intro">
                     <h2>Who We Are</h2>
-                    <p><strong>{settings.imprint_name}</strong> (<a href={settings.ebook_portal} target="_blank" rel="noreferrer">{settings.ebook_portal}</a>) is the academic book publishing imprint of <strong>{settings.publisher_name}</strong> (<a href={settings.publisher_website} target="_blank" rel="noreferrer">{settings.publisher_website}</a>). Designed to advance global scholarly communication, this portal provides an international, peer-reviewed digital publishing platform for high-impact academic books across all disciplines.</p>
+                    <p><a href={settings.ebook_portal} target="_blank" rel="noopener noreferrer"><strong>{settings.imprint_name}</strong></a> is the academic book publishing imprint of <a href={settings.publisher_website} target="_blank" rel="noopener noreferrer"><strong>{settings.publisher_name}</strong></a>. Designed to advance global scholarly communication, this portal provides an international, peer-reviewed digital publishing platform for high-impact academic books across all disciplines.</p>
                 </section>
                 <section className="bjiks-content-block bjiks-profile-block about-publisher-profile">
                     <h3>About RASA Ebooks</h3>
@@ -4387,10 +4472,6 @@ function AboutPage({ onBrowse, settings }: { onBrowse: () => void; settings: Pub
                             <dt>Publisher Support Email</dt>
                             <dd><a href="mailto:editor.ebooks@rasaedu.org">editor.ebooks@rasaedu.org</a></dd>
                         </div>
-                        <div className="bjiks-profile-row">
-                            <dt>Website</dt>
-                            <dd><a href="https://ebooks.rasaedu.org" target="_blank" rel="noreferrer">ebooks.rasaedu.org</a></dd>
-                        </div>
                     </dl>
                     <h4>Continuous Book Publishing</h4>
                     <p className="bjiks-profile-note">
@@ -4398,11 +4479,11 @@ function AboutPage({ onBrowse, settings }: { onBrowse: () => void; settings: Pub
                         <a href={getProposalPath()}>Submit a book proposal →</a>
                     </p>
                 </section>
-                <section>
+                <section className="about-mission">
                     <h2>Our 100% Open Access Mission</h2>
                     <p>We believe academic knowledge belongs to the world. Every ebook and chapter published on RASA Ebooks is <strong>100% Open Access</strong>—completely free for readers, researchers, students, and institutions worldwide to read online, download in PDF format, and share under Creative Commons licensing without paywalls or registration barriers.</p>
                 </section>
-                <section>
+                <section className="about-detail-card">
                     <h2>Types of Publications</h2>
                     <p>We publish a wide range of peer-reviewed scholarly works, including:</p>
                     <ul>
@@ -4411,11 +4492,11 @@ function AboutPage({ onBrowse, settings }: { onBrowse: () => void; settings: Pub
                         <li>Book chapters across disciplines</li>
                     </ul>
                 </section>
-                <section>
+                <section className="about-detail-card">
                     <h2>Peer Review &amp; Crossref DOI Standards</h2>
                     <p>Submissions are peer-reviewed to support the quality and scholarly integrity of published work. Published books and chapters are assigned Crossref DOIs, giving each work a persistent identifier that supports reliable citation and discovery.</p>
                 </section>
-                <button className="button-primary" onClick={onBrowse}>Explore the collection <ArrowRight size={15} /></button>
+                <button className="button-primary about-explore-button" onClick={onBrowse}>Explore the collection <ArrowRight size={15} /></button>
             </main>
         </>
     );

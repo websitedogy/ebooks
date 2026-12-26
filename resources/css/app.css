@@ -1571,14 +1571,6 @@ main.page-shell:has(.hierarchical-reader) {
     background: var(--navy-deep);
     color: #fff;
 }
-.reader-action-doi {
-    margin-left: auto;
-    font-size: 12px;
-    color: #144d94;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    word-break: break-all;
-}
 .reader-cite-box {
     margin: -8px 0 18px;
     padding: 14px 16px;
@@ -1803,6 +1795,44 @@ main.page-shell:has(.hierarchical-reader) {
 .detail-copy-authors .reader-authors-byline {
     margin: 0;
 }
+.detail-publication-metadata {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px 20px;
+    margin: 10px 0 18px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-ui);
+}
+.detail-publication-metadata > div {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    min-width: 0;
+}
+.detail-publication-metadata > div:last-child {
+    grid-column: 1 / -1;
+}
+.detail-publication-metadata dt {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.detail-publication-metadata dd {
+    margin: 0;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.detail-publication-metadata a {
+    color: #1659a8;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
 .reader-author-emails-list {
     margin: 8px 0 0;
     padding: 0 0 0 10px;
@@ -1891,10 +1921,6 @@ main.page-shell:has(.hierarchical-reader) {
     }
     .reader-show-panel-btn {
         order: -1;
-    }
-    .reader-action-doi {
-        margin-left: 0;
-        flex-basis: 100%;
     }
 }
 
@@ -2309,6 +2335,86 @@ body:has(.bjiks-home) .site-header {
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+.about-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    width: min(960px, calc(100% - 48px));
+    padding-top: 38px;
+}
+.about-panel > section {
+    min-width: 0;
+    margin: 0;
+    padding: 26px 28px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(18, 38, 63, 0.045);
+}
+.about-panel > .about-intro,
+.about-panel > .about-publisher-profile,
+.about-panel > .about-mission {
+    grid-column: 1 / -1;
+}
+.about-panel > .about-intro {
+    border-top: 3px solid var(--gold);
+    background: linear-gradient(135deg, #fff 0%, #fbf9f3 100%);
+}
+.about-panel > section h2 {
+    margin-bottom: 13px;
+    font-size: 29px;
+}
+.about-panel > .about-intro h2 {
+    font-size: 32px;
+}
+.about-panel > section p,
+.about-panel > section li {
+    font-size: 16px;
+    line-height: 1.75;
+}
+.about-panel > .about-intro p {
+    max-width: 820px;
+}
+.about-panel > .about-intro a {
+    color: var(--navy);
+    text-decoration-color: rgba(168, 136, 15, 0.55);
+    text-underline-offset: 4px;
+    transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+.about-panel > .about-intro a:hover {
+    color: #8a682e;
+    text-decoration-color: currentColor;
+}
+.about-panel > .about-publisher-profile {
+    border-top: 3px solid var(--gold);
+}
+.about-publisher-profile .bjiks-profile-row {
+    grid-template-columns: minmax(165px, 0.34fr) minmax(0, 1fr);
+    gap: 14px;
+    padding: 9px 0;
+    line-height: 1.5;
+}
+.about-publisher-profile .bjiks-profile-row:last-child {
+    border-bottom: 0;
+}
+.about-panel > .about-publisher-profile h4 {
+    margin-top: 18px;
+    padding-top: 17px;
+    border-top: 1px solid var(--line);
+}
+.about-panel > .about-detail-card {
+    border-top: 2px solid rgba(212, 175, 55, 0.75);
+}
+.about-panel > .about-detail-card h2 {
+    font-size: 23px;
+}
+.about-panel > .about-detail-card p,
+.about-panel > .about-detail-card li {
+    font-size: 15px;
+}
+.about-panel > button.about-explore-button {
+    justify-self: start;
+}
 
 /* Recent Releases inside BJIKS grey section */
 .bjiks-bg-grey .latest-release-grid {
@@ -2512,5 +2618,25 @@ body:has(.bjiks-home) .site-header {
         grid-column: 1;
         min-width: 0;
         max-width: 100%;
+    }
+}
+
+@media (max-width: 680px) {
+    .about-panel {
+        grid-template-columns: minmax(0, 1fr);
+        width: calc(100% - 36px);
+        gap: 14px;
+        padding-top: 26px;
+    }
+    .about-panel > section {
+        grid-column: 1;
+        padding: 22px 20px;
+    }
+    .about-publisher-profile .bjiks-profile-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+    }
+    .about-panel > .about-intro h2 {
+        font-size: 28px;
     }
 }

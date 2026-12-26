@@ -87,6 +87,7 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
         : 'Paragraph=p; Heading 1 (H2)=h2; Heading 2 (H3)=h3; Heading 3 (H4)=h4; Quote=blockquote; Code Block=pre';
     const editorHeight = textarea.id === 'chapter-abstract' ? 300 : 460;
     const minEditorHeight = textarea.id === 'chapter-abstract' ? 220 : 320;
+    const hasCitationHighlight = textarea.hasAttribute('data-outline-content');
 
     void tinymce.init({
         target: textarea,
@@ -98,7 +99,7 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
         min_height: minEditorHeight,
         resize: true,
         plugins: 'advlist autolink charmap code codesample directionality fullscreen image insertdatetime link lists nonbreaking pagebreak preview searchreplace table visualblocks wordcount',
-        toolbar: 'undo redo | blocks fontfamily fontsize lineheight | bold italic underline strikethrough subscript superscript | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr charmap | link image table | academicfigure academictable mathml footnote | searchreplace preview fullscreen code | removeformat',
+        toolbar: `undo redo | blocks fontfamily fontsize lineheight | bold italic underline strikethrough subscript superscript | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr charmap | link image table${hasCitationHighlight ? ' | goldcitation' : ''} | academicfigure academictable mathml footnote | searchreplace preview fullscreen code | removeformat`,
         toolbar_mode: 'wrap',
         block_formats: blockFormats,
         font_family_formats: 'Default=Arial,sans-serif; Arial=arial,helvetica,sans-serif; Georgia=georgia,palatino,serif; Times New Roman=times new roman,times,serif; Verdana=verdana,geneva,sans-serif; Courier New=courier new,courier,monospace',
@@ -134,8 +135,27 @@ function initializeEditor(textarea: HTMLTextAreaElement): void {
         },
         skin: false,
         content_css: false,
-        content_style: 'body { font-family: Arial, sans-serif; font-size: 15px; line-height: 1.65; padding: 8px; } figure { margin: 1.5em 0; text-align: center; } figure img { max-width: 100%; height: auto; } figcaption { margin-top: .5em; color: #526174; font-size: .9em; } table { border-collapse: collapse; } th, td { border: 1px solid #cbd5e1; padding: 6px 8px; } .footnotes { border-top: 1px solid #cbd5e1; margin-top: 2em; padding-top: 1em; }',
+        content_style: 'body { font-family: Arial, sans-serif; font-size: 15px; line-height: 1.65; padding: 8px; } figure { margin: 1.5em 0; text-align: center; } figure img { max-width: 100%; height: auto; } figcaption { margin-top: .5em; color: #526174; font-size: .9em; } table { border-collapse: collapse; } th, td { border: 1px solid #cbd5e1; padding: 6px 8px; } .footnotes { border-top: 1px solid #cbd5e1; margin-top: 2em; padding-top: 1em; } .citation-highlight { color: #a97c2f; font-weight: 600; }',
         setup(editor) {
+            if (hasCitationHighlight) {
+                editor.formatter.register('goldCitation', {
+                    inline: 'span',
+                    classes: 'citation-highlight',
+                    exact: true,
+                });
+                editor.ui.registry.addButton('goldcitation', {
+                    text: 'Gold citation',
+                    tooltip: 'Highlight selected citation text in gold',
+                    onAction: () => {
+                        if (!editor.selection.getContent({ format: 'text' }).trim()) {
+                            editor.notificationManager.open({ text: 'Select citation text first.', type: 'warning' });
+                            return;
+                        }
+                        editor.formatter.toggle('goldCitation');
+                    },
+                });
+            }
+
             editor.ui.registry.addButton('academicfigure', {
                 text: 'Figure details',
                 onAction: () => {

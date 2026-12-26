@@ -409,14 +409,17 @@ class SeoService
             case 'detail':
                 $book = $context['book'] ?? [];
                 $bookTitle = (string) ($book['title'] ?? 'Book');
+                $bookDisplayTitle = $this->titleWithSubtitle($bookTitle, (string) ($book['subtitle'] ?? ''));
                 $bookSlug = (string) ($book['slug'] ?? '');
                 $categoryName = (string) ($book['category'] ?? 'Books');
                 $categorySlug = (string) ($book['category_slug'] ?? Str::slug($categoryName));
                 $customTitle = trim((string) ($book['seo_title'] ?? ''));
-                $meta['title'] = $customTitle !== '' ? $customTitle : "{$bookTitle} | {$siteName}";
+                $meta['title'] = $customTitle !== ''
+                    ? $this->titleWithSubtitle($customTitle, (string) ($book['subtitle'] ?? ''))
+                    : "{$bookDisplayTitle} | {$siteName}";
                 $authorsText = $this->authorListText($book);
                 $fallbackDesc = trim(
-                    "{$bookTitle}".($authorsText !== '' ? " by {$authorsText}" : '')
+                    "{$bookDisplayTitle}".($authorsText !== '' ? " by {$authorsText}" : '')
                     ." — Open-access {$categoryName} ".strtolower((string) ($book['content_type'] ?? 'book'))
                     .(! empty($book['published_year']) ? " ({$book['published_year']})" : '')
                     ." published by {$siteName}."
@@ -462,7 +465,7 @@ class SeoService
                         ['name' => 'Home', 'url' => $this->absoluteUrl('/', [], $request)],
                         ['name' => 'Browse Ebooks', 'url' => $this->absoluteUrl('/books', [], $request)],
                         ['name' => $categoryName, 'url' => $this->absoluteUrl('/categories/'.$categorySlug, [], $request)],
-                        ['name' => $bookTitle, 'url' => $meta['canonical']],
+                        ['name' => $bookDisplayTitle, 'url' => $meta['canonical']],
                     ]),
                 ];
                 break;
@@ -471,6 +474,7 @@ class SeoService
                 $book = $context['book'] ?? [];
                 $node = $context['node'] ?? null;
                 $bookTitle = (string) ($book['title'] ?? 'Book');
+                $bookDisplayTitle = $this->titleWithSubtitle($bookTitle, (string) ($book['subtitle'] ?? ''));
                 $bookSlug = (string) ($book['slug'] ?? '');
                 $bookUrl = $this->absoluteUrl(Book::bookLandingPath($bookSlug), [], $request);
                 $coverOrOg = trim((string) ($book['og_image'] ?? '')) ?: trim((string) ($book['cover_image'] ?? ''));
@@ -484,13 +488,16 @@ class SeoService
                     || ($request->is('chapter-view.php') && str_contains(urldecode((string) $request->getQueryString()), '.'))
                 );
                 if (is_array($node) && $isChapterRoute) {
-                    $nodeTitle = (string) ($node['title'] ?? 'Chapter');
+                    $nodeTitle = $this->titleWithSubtitle(
+                        (string) ($node['title'] ?? 'Chapter'),
+                        (string) ($node['subtitle'] ?? ''),
+                    );
                     $nodeSlug = (string) ($node['slug'] ?? '');
-                    $meta['title'] = "{$nodeTitle} — {$bookTitle} | {$siteName}";
+                    $meta['title'] = "{$nodeTitle} — {$bookDisplayTitle} | {$siteName}";
                     $meta['description'] = $this->truncateText(
                         (string) ($node['abstract'] ?? '') ?: (string) ($book['description'] ?? ''),
                         160,
-                        "Read \"{$nodeTitle}\" from {$bookTitle} online for free in the {$siteName} open-access reader."
+                        "Read \"{$nodeTitle}\" from {$bookDisplayTitle} online for free in the {$siteName} open-access reader."
                     );
                     $meta['canonical'] = $this->absoluteUrl(Book::chapterLandingPath($bookSlug, $nodeSlug), [], $request);
                     $meta['og_type'] = 'article';
@@ -506,7 +513,7 @@ class SeoService
                         'isPartOf' => [
                             '@type' => 'Book',
                             '@id' => $bookUrl.'#book',
-                            'name' => $bookTitle,
+                            'name' => $bookDisplayTitle,
                             'url' => $bookUrl,
                         ],
                     ];
@@ -536,16 +543,16 @@ class SeoService
                         $this->breadcrumbSchema([
                             ['name' => 'Home', 'url' => $this->absoluteUrl('/', [], $request)],
                             ['name' => 'Browse Ebooks', 'url' => $this->absoluteUrl('/books', [], $request)],
-                            ['name' => $bookTitle, 'url' => $bookUrl],
+                            ['name' => $bookDisplayTitle, 'url' => $bookUrl],
                             ['name' => $nodeTitle, 'url' => $meta['canonical']],
                         ]),
                     ];
                 } else {
-                    $meta['title'] = "Read {$bookTitle} Online | {$siteName}";
+                    $meta['title'] = "Read {$bookDisplayTitle} Online | {$siteName}";
                     $meta['description'] = $this->truncateText(
                         (string) ($book['meta_description'] ?? '') ?: (string) ($book['description'] ?? ''),
                         160,
-                        "Read {$bookTitle} online for free in the {$siteName} open-access reader."
+                        "Read {$bookDisplayTitle} online for free in the {$siteName} open-access reader."
                     );
                     $meta['canonical'] = $this->absoluteUrl(Book::readerLandingPath($bookSlug), [], $request);
                     $meta['og_type'] = 'book';
@@ -557,7 +564,7 @@ class SeoService
                         $this->breadcrumbSchema([
                             ['name' => 'Home', 'url' => $this->absoluteUrl('/', [], $request)],
                             ['name' => 'Browse Ebooks', 'url' => $this->absoluteUrl('/books', [], $request)],
-                            ['name' => $bookTitle, 'url' => $bookUrl],
+                            ['name' => $bookDisplayTitle, 'url' => $bookUrl],
                             ['name' => 'Read Online', 'url' => $meta['canonical']],
                         ]),
                     ];
@@ -668,6 +675,16 @@ class SeoService
         return Str::limit($clean, $limit, '...');
     }
 
+    private function titleWithSubtitle(string $title, string $subtitle): string
+    {
+        $title = trim($title);
+        $subtitle = trim($subtitle);
+
+        return $subtitle !== '' && ! Str::contains($title, $subtitle, true)
+            ? $title.': '.$subtitle
+            : $title;
+    }
+
     private function authorListText(array $book): string
     {
         $people = ($book['book_type'] ?? 'authored') === 'edited'
@@ -739,7 +756,10 @@ class SeoService
         $schema = [
             '@type' => 'Book',
             '@id' => $bookUrl.'#book',
-            'name' => $book['title'],
+            'name' => $this->titleWithSubtitle(
+                (string) $book['title'],
+                (string) ($book['subtitle'] ?? ''),
+            ),
             'url' => $bookUrl,
             'bookFormat' => 'https://schema.org/EBook',
             'isAccessibleForFree' => true,

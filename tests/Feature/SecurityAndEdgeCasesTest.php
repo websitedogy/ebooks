@@ -25,7 +25,7 @@ class SecurityAndEdgeCasesTest extends TestCase
     public function test_html_sanitizer_and_admin_endpoints_strip_xss_and_javascript_urls(): void
     {
         $sanitizer = app(BookHtmlSanitizer::class);
-        $dirty = '<h2>Safe Heading</h2><p>Hello <script>alert("xss")</script><a href="javascript:alert(1)">bad</a></p><img src="/safe.png" alt="Diagram" onerror="alert(2)"><iframe src="https://evil.test"></iframe>';
+        $dirty = '<h2>Safe Heading</h2><p>Hello <script>alert("xss")</script><a href="javascript:alert(1)">bad</a><span class="citation-highlight">(Smith, 2020)</span></p><img src="/safe.png" alt="Diagram" onerror="alert(2)"><iframe src="https://evil.test"></iframe>';
         $clean = $sanitizer->sanitize($dirty);
 
         $this->assertStringNotContainsString('<script', $clean);
@@ -34,6 +34,7 @@ class SecurityAndEdgeCasesTest extends TestCase
         $this->assertStringNotContainsString('<iframe', $clean);
         $this->assertStringContainsString('Safe Heading', $clean);
         $this->assertStringContainsString('alt="Diagram"', $clean);
+        $this->assertStringContainsString('class="citation-highlight"', $clean);
 
         $admin = User::factory()->create(['is_admin' => true]);
         $book = $this->createBook('xss-book');

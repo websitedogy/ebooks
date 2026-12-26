@@ -37,6 +37,8 @@ class PublisherSettingsController extends Controller
             'imprint_name' => ['required', 'string', 'max:255'],
             'publisher_website' => ['required', 'url', 'max:255'],
             'ebook_portal' => ['required', 'url', 'max:255'],
+            'publisher_ringgold' => ['nullable', 'regex:/^\d+$/', 'max:32'],
+            'publisher_isni' => ['nullable', 'regex:/^\d{4}\s?\d{4}\s?\d{4}\s?\d{3}[\dX]$/i', 'max:23'],
             'country' => ['required', 'string', 'max:100'],
             'doi_prefix' => ['required', 'regex:/^10\.\d{4,9}$/', 'max:32'],
             'default_license' => ['required', Rule::in(config('rasa_publishing.license_options'))],

@@ -41,6 +41,17 @@
                     <input id="ebook_portal" name="ebook_portal" value="{{ old('ebook_portal', $settings->ebook_portal) }}" required maxlength="255" inputmode="url">
                 </div>
                 <div>
+                    <label for="publisher_ringgold">Publisher Ringgold ID <span class="field-optional">(Optional)</span></label>
+                    <input id="publisher_ringgold" name="publisher_ringgold" value="{{ old('publisher_ringgold', $settings->publisher_ringgold) }}" maxlength="32" inputmode="numeric">
+                    @error('publisher_ringgold')<p class="error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label for="publisher_isni">Publisher ISNI <span class="field-optional">(Optional)</span></label>
+                    <input id="publisher_isni" name="publisher_isni" value="{{ old('publisher_isni', $settings->publisher_isni) }}" placeholder="0000 0000 0000 0000" maxlength="23">
+                    <small>Enter the publisher’s ISNI; its standard URL will be generated automatically.</small>
+                    @error('publisher_isni')<p class="error">{{ $message }}</p>@enderror
+                </div>
+                <div>
                     <label for="country">Country</label>
                     <input id="country" name="country" value="{{ old('country', $settings->country) }}" required maxlength="100">
                 </div>

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Book;
+use App\Models\BookNode;
+use App\Models\PublisherSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -173,35 +175,115 @@ class BookApiTest extends TestCase
 
     public function test_book_page_includes_google_scholar_citation_metadata(): void
     {
-        Book::create([
+        PublisherSetting::current()->update([
+            'publisher_ringgold' => '857209',
+            'publisher_isni' => '0000 0005 3173 3941',
+        ]);
+        $book = Book::create([
             'title' => 'The Shape of Shared Memory',
             'slug' => 'shape-of-shared-memory',
             'subtitle' => 'Book subtitle',
             'author' => 'Mara Ellison',
             'published_year' => 2024,
+            'publication_date' => '2024-06-01',
             'category' => 'History',
             'content_type' => 'Book',
             'description' => 'A study of community memory.',
+            'publisher_name' => 'Example Academic Press',
+            'volume_number' => 1,
+            'issue_number' => 3,
+            'series_name' => 'Example Research Series',
+            'series_issn' => '3139-4248',
+            'edition_number' => 2,
+            'publication_language' => 'en',
             'isbn' => '978-1-23456-789-0',
             'doi' => '10.67511/shared-memory',
             'pdf_url' => '/downloads/shared-memory.pdf',
         ]);
+        BookNode::create([
+            'book_id' => $book->id,
+            'title' => 'Chapter One',
+            'slug' => 'chapter-one',
+            'node_type' => 'chapter',
+            'sort_order' => 1,
+            'depth' => 1,
+            'page_start' => 55,
+            'page_end' => 66,
+            'content_html' => '<p>Chapter content.</p>',
+        ]);
 
         $this->get('/books/shape-of-shared-memory')
             ->assertOk()
+            ->assertSee('<title>The Shape of Shared Memory: Book subtitle | RASA Ebooks</title>', false)
+            ->assertSee('<meta property="og:title" content="The Shape of Shared Memory: Book subtitle | RASA Ebooks">', false)
+            ->assertSee('<meta name="twitter:title" content="The Shape of Shared Memory: Book subtitle | RASA Ebooks">', false)
+            ->assertSee('"name":"The Shape of Shared Memory: Book subtitle"', false)
             ->assertSee('<h1>The Shape of Shared Memory</h1>', false)
             ->assertSee('<p class="detail-hero-subtitle" style="color:#647184">Book subtitle</p>', false)
             ->assertDontSee('<p>A study of community memory.</p>', false)
-            ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Type" content="Book" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_author" content="Mara Ellison" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_publication_date" content="2024" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Creator" content="Mara Ellison" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publication_date" content="2024/06/01" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publisher" content="Example Academic Press" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Publisher" content="Example Academic Press" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Date" content="2024-06-01" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_volume" content="1" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_issue" content="3" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_firstpage" content="55" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_lastpage" content="66" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_issn" content="3139-4248" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_series_title" content="Example Research Series" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_edition_number" content="2" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_edition" content="2" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_language" content="en" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Language" content="en" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Identifier" content="978-1-23456-789-0" scheme="ISBN" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_abstract_html_url" content="'.$this->app['url']->to('/books/shape-of-shared-memory').'" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publisher_ringgold" content="857209" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publisher_isni" content="0000 0005 3173 3941" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publisher_isni_url" content="https://isni.org/isni/0000000531733941" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_isbn" content="978-1-23456-789-0" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_doi" content="10.67511/shared-memory" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Identifier" content="10.67511/shared-memory" scheme="DOI" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_pdf_url" content="'.$this->app['url']->to('/downloads/shared-memory.pdf').'" data-rasa-citation>', false);
 
         $this->get('/books/shape-of-shared-memory/read')
             ->assertOk()
-            ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory" data-rasa-citation>', false);
+            ->assertSee('<title>Read The Shape of Shared Memory: Book subtitle Online | RASA Ebooks</title>', false)
+            ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false);
+
+        $this->get('/books/shape-of-shared-memory/chapters/chapter-one')
+            ->assertOk()
+            ->assertSee('<title>Chapter One — The Shape of Shared Memory: Book subtitle | RASA Ebooks</title>', false)
+            ->assertSee('<meta property="og:title" content="Chapter One — The Shape of Shared Memory: Book subtitle | RASA Ebooks">', false)
+            ->assertSee('<meta name="citation_title" content="Chapter One" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_publisher" content="Example Academic Press" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_firstpage" content="55" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_lastpage" content="66" data-rasa-citation>', false);
+    }
+
+    public function test_custom_book_seo_title_keeps_the_book_subtitle(): void
+    {
+        Book::create([
+            'title' => 'A Book Title',
+            'slug' => 'custom-seo-title-subtitle',
+            'subtitle' => 'The Subtitle',
+            'seo_title' => 'A Custom SEO Title',
+            'author' => 'A. Researcher',
+            'published_year' => 2026,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => 'A custom SEO subtitle test.',
+        ]);
+
+        $this->get('/books/custom-seo-title-subtitle')
+            ->assertOk()
+            ->assertSee('<title>A Custom SEO Title: The Subtitle</title>', false)
+            ->assertSee('<meta property="og:title" content="A Custom SEO Title: The Subtitle">', false)
+            ->assertSee('<meta name="twitter:title" content="A Custom SEO Title: The Subtitle">', false);
     }
 
     public function test_book_subtitle_color_is_rendered_in_the_public_page(): void

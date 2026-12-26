@@ -31,10 +31,18 @@
         $citationBook = $citationBook ?? null;
         $citationNode = $citationNode ?? null;
         $citationActive = $citationBook !== null || is_array($initialBook);
+        $formatCitationTitle = static function ($title, $subtitle): string {
+            $title = trim((string) $title);
+            $subtitle = trim((string) $subtitle);
+
+            return $subtitle !== '' ? $title.': '.$subtitle : $title;
+        };
+        $citationFirstPage = null;
+        $citationLastPage = null;
 
         if ($citationNode !== null) {
             $citationChapter = $citationNode->chapterRoot();
-            $citationTitle = $citationNode->title;
+            $citationTitle = $formatCitationTitle($citationNode->title, $citationChapter->subtitle);
             $citationAuthors = $citationBook?->book_type === 'edited'
                 ? $citationChapter->authors()->pluck('full_name')->all()
                 : ($citationBook?->contributorNames() ?? []);
@@ -45,7 +53,7 @@
                 ?: $citationChapter->citation_publication_date
                 ?: $citationBook?->publication_date?->toDateString()
                 ?: $citationBook?->published_year;
-            $citationIsbn = $citationBook?->isbn;
+            $citationIsbn = $citationBook?->ebook_isbn ?: ($citationBook?->isbn ?: $citationBook?->print_isbn);
             $citationDoi = trim((string) (
                 $citationBook?->book_type === 'edited'
                     ? ($citationChapter->citation_doi ?: '')
@@ -61,12 +69,14 @@
             if ($citationPdfUrl === '' && $citationBook) {
                 $citationPdfUrl = route('books.download', ['slug' => $citationBook->slug, 'format' => 'pdf'], false);
             }
+            $citationFirstPage = $citationNode->page_start ?? $citationChapter->page_start;
+            $citationLastPage = $citationNode->page_end ?? $citationChapter->page_end;
         } elseif ($citationBook !== null) {
             $citationBook->loadMissing('contributors');
-            $citationTitle = $citationBook->title;
+            $citationTitle = $formatCitationTitle($citationBook->title, $citationBook->subtitle);
             $citationAuthors = $citationBook->contributorNames();
             $citationDate = $citationBook->publication_date?->toDateString() ?: $citationBook->published_year;
-            $citationIsbn = $citationBook->isbn;
+            $citationIsbn = $citationBook->ebook_isbn ?: ($citationBook->isbn ?: $citationBook->print_isbn);
             $citationDoi = trim((string) ($citationBook->doi ?? ''));
             $citationDoiPrefix = $citationBook->doi_prefix ?: $publisherSettingsModel->doi_prefix;
             $citationPdfUrl = trim((string) ($citationBook->pdf_url ?? ''));
@@ -74,15 +84,21 @@
                 $citationPdfUrl = route('books.download', ['slug' => $citationBook->slug, 'format' => 'pdf'], false);
             }
         } elseif ($hasInitialNode) {
-            $citationTitle = $initialNode['title'] ?? ($initialBook['title'] ?? '');
+            $citationTitle = $formatCitationTitle(
+                $initialNode['title'] ?? ($initialBook['title'] ?? ''),
+                $initialNode['subtitle'] ?? '',
+            );
             $citationAuthors = preg_split('/[\r\n]+/', (string) ($initialNode['citation_author'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $citationDate = $initialNode['citation_publication_date'] ?? ($initialBook['published_year'] ?? '');
-            $citationIsbn = $initialNode['citation_isbn'] ?? ($initialBook['isbn'] ?? null);
+            $citationIsbn = $initialNode['citation_isbn']
+                ?? ($initialBook['ebook_isbn'] ?? ($initialBook['isbn'] ?? ($initialBook['print_isbn'] ?? null)));
             $citationDoi = trim((string) ($initialNode['citation_doi'] ?? ''));
             $citationDoiPrefix = ($initialBook['doi_prefix'] ?? '') ?: $publisherSettingsModel->doi_prefix;
             $citationPdfUrl = trim((string) ($initialNode['citation_pdf_url'] ?? ''));
+            $citationFirstPage = $initialNode['page_start'] ?? null;
+            $citationLastPage = $initialNode['page_end'] ?? null;
         } elseif (is_array($initialBook)) {
-            $citationTitle = $initialBook['title'] ?? '';
+            $citationTitle = $formatCitationTitle($initialBook['title'] ?? '', $initialBook['subtitle'] ?? '');
             $roleKey = ($initialBook['book_type'] ?? 'authored') === 'edited' ? 'volume_editors' : 'book_authors';
             $roleNames = collect($initialBook[$roleKey] ?? [])->pluck('full_name')->filter()->all();
             $citationAuthors = $roleNames !== []
@@ -95,13 +111,18 @@
             $citationDate = is_string($rawDate) && $rawDate !== ''
                 ? substr($rawDate, 0, 10)
                 : ($initialBook['published_year'] ?? '');
-            $citationIsbn = $initialBook['isbn'] ?? null;
+            $citationIsbn = $initialBook['ebook_isbn'] ?? ($initialBook['isbn'] ?? ($initialBook['print_isbn'] ?? null));
             $citationDoi = trim((string) ($initialBook['doi'] ?? ''));
             $citationDoiPrefix = ($initialBook['doi_prefix'] ?? '') ?: $publisherSettingsModel->doi_prefix;
             $citationPdfUrl = trim((string) ($initialBook['pdf_url'] ?? ''));
             if ($citationPdfUrl === '') {
                 $citationPdfUrl = route('books.download', ['slug' => $initialBook['slug'], 'format' => 'pdf'], false);
             }
+            $rootNodes = collect($initialBook['outline_nodes'] ?? [])->where('depth', 1);
+            $pageStarts = $rootNodes->pluck('page_start')->filter(fn ($page) => $page !== null && $page !== '');
+            $pageEnds = $rootNodes->pluck('page_end')->filter(fn ($page) => $page !== null && $page !== '');
+            $citationFirstPage = $pageStarts->isNotEmpty() ? $pageStarts->min() : null;
+            $citationLastPage = $pageEnds->isNotEmpty() ? $pageEnds->max() : null;
         } else {
             $citationTitle = null;
             $citationAuthors = [];
@@ -111,6 +132,22 @@
             $citationDoiPrefix = $publisherSettingsModel->doi_prefix;
             $citationPdfUrl = '';
         }
+
+        $citationPublisher = $citationBook?->publisher_name
+            ?: (is_array($initialBook) ? ($initialBook['publisher_name'] ?? null) : null)
+            ?: $publisherSettingsModel->publisher_name;
+        $citationVolume = $citationBook?->volume_number ?? ($initialBook['volume_number'] ?? null);
+        $citationIssue = $citationBook?->issue_number ?? ($initialBook['issue_number'] ?? null);
+        $citationSeriesTitle = $citationBook?->series_name ?? ($initialBook['series_name'] ?? null);
+        $citationIssn = $citationBook?->series_issn ?? ($initialBook['series_issn'] ?? null);
+        $citationLanguage = $citationBook?->publication_language ?? ($initialBook['publication_language'] ?? null);
+        $citationEdition = $citationBook?->edition_number ?? ($initialBook['edition_number'] ?? null);
+        $citationPublisherRinggold = trim((string) $publisherSettingsModel->publisher_ringgold);
+        $citationPublisherIsni = trim((string) $publisherSettingsModel->publisher_isni);
+        $citationPublisherIsniUrl = $citationPublisherIsni !== ''
+            ? 'https://isni.org/isni/'.preg_replace('/\s+/', '', $citationPublisherIsni)
+            : '';
+        $citationDate = is_string($citationDate) ? str_replace('-', '/', $citationDate) : $citationDate;
 
         $citationDoi = preg_replace('/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i', '', $citationDoi);
         if (! preg_match('/^'.preg_quote($citationDoiPrefix, '/').'\/\S+$/i', $citationDoi)) {
@@ -174,6 +211,18 @@
         <meta name="citation_title" content="{{ $citationTitle }}" data-rasa-citation>
         <meta name="DC.Title" content="{{ $citationTitle }}" data-rasa-citation>
         <meta name="DC.Type" content="{{ $citationItemType }}" data-rasa-citation>
+        @if(filled($citationPublisher))
+            <meta name="DC.Publisher" content="{{ $citationPublisher }}" data-rasa-citation>
+        @endif
+        @if(filled($citationDate))
+            <meta name="DC.Date" content="{{ str_replace('/', '-', $citationDate) }}" data-rasa-citation>
+        @endif
+        @if(filled($citationLanguage))
+            <meta name="DC.Language" content="{{ $citationLanguage }}" data-rasa-citation>
+        @endif
+        @if(filled($citationIsbn))
+            <meta name="DC.Identifier" content="{{ $citationIsbn }}" scheme="ISBN" data-rasa-citation>
+        @endif
         @if($citationAuthorText !== '')
             <meta name="author" content="{{ $citationAuthorText }}" data-rasa-citation>
         @endif
@@ -181,15 +230,56 @@
             <meta name="citation_author" content="{{ $citationAuthor }}" data-rasa-citation>
             <meta name="DC.Creator" content="{{ $citationAuthor }}" data-rasa-citation>
         @endforeach
-        <meta name="citation_publication_date" content="{{ $citationDate }}" data-rasa-citation>
+        @if(filled($citationDate))
+            <meta name="citation_publication_date" content="{{ $citationDate }}" data-rasa-citation>
+        @endif
+        @if(filled($citationPublisher))
+            <meta name="citation_publisher" content="{{ $citationPublisher }}" data-rasa-citation>
+        @endif
         @if ($citationIsbn)
             <meta name="citation_isbn" content="{{ $citationIsbn }}" data-rasa-citation>
         @endif
+        @if(filled($citationVolume))
+            <meta name="citation_volume" content="{{ $citationVolume }}" data-rasa-citation>
+        @endif
+        @if(filled($citationIssue))
+            <meta name="citation_issue" content="{{ $citationIssue }}" data-rasa-citation>
+        @endif
+        @if(filled($citationSeriesTitle))
+            <meta name="citation_series_title" content="{{ $citationSeriesTitle }}" data-rasa-citation>
+        @endif
+        @if(filled($citationIssn))
+            <meta name="citation_issn" content="{{ $citationIssn }}" data-rasa-citation>
+        @endif
+        @if(filled($citationEdition))
+            <meta name="citation_edition_number" content="{{ $citationEdition }}" data-rasa-citation>
+            <meta name="citation_edition" content="{{ $citationEdition }}" data-rasa-citation>
+        @endif
+        @if(filled($citationLanguage))
+            <meta name="citation_language" content="{{ $citationLanguage }}" data-rasa-citation>
+        @endif
+        @if(filled($citationFirstPage))
+            <meta name="citation_firstpage" content="{{ $citationFirstPage }}" data-rasa-citation>
+        @endif
+        @if(filled($citationLastPage))
+            <meta name="citation_lastpage" content="{{ $citationLastPage }}" data-rasa-citation>
+        @endif
         @if ($citationDoi)
             <meta name="citation_doi" content="{{ $citationDoi }}" data-rasa-citation>
+            <meta name="DC.Identifier" content="{{ $citationDoi }}" scheme="DOI" data-rasa-citation>
         @endif
         @if ($citationPdfUrl)
             <meta name="citation_pdf_url" content="{{ $citationPdfUrl }}" data-rasa-citation>
+        @endif
+        @if(filled($seoMeta['canonical']))
+            <meta name="citation_abstract_html_url" content="{{ $seoMeta['canonical'] }}" data-rasa-citation>
+        @endif
+        @if($citationPublisherRinggold !== '')
+            <meta name="citation_publisher_ringgold" content="{{ $citationPublisherRinggold }}" data-rasa-citation>
+        @endif
+        @if($citationPublisherIsni !== '')
+            <meta name="citation_publisher_isni" content="{{ $citationPublisherIsni }}" data-rasa-citation>
+            <meta name="citation_publisher_isni_url" content="{{ $citationPublisherIsniUrl }}" data-rasa-citation>
         @endif
     @endif
 
