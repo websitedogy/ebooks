@@ -2998,6 +2998,16 @@ function DetailPage({
                                 ))}
                             </p>
                         )}
+                        {publicationMetadata.length > 0 && (
+                            <dl className="detail-publication-metadata detail-hero-publication-metadata" aria-label="Book publication details">
+                                {publicationMetadata.map((item) => (
+                                    <div key={item.label}>
+                                        <dt>{item.label}</dt>
+                                        <dd>{item.value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
                     </div>
                 </div>
             </section>
