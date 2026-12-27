@@ -794,8 +794,9 @@ class SeoService
         if (! empty($book['category'])) {
             $schema['genre'] = $book['category'];
         }
-        if (! empty($book['edition_number'])) {
-            $schema['bookEdition'] = (string) $book['edition_number'];
+        $editionNumber = $book['edition_number'] ?? $book['volume_number'] ?? null;
+        if (! empty($editionNumber)) {
+            $schema['bookEdition'] = (string) $editionNumber;
         }
         if (! empty($book['doi'])) {
             $cleanDoi = preg_replace('/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i', '', trim((string) $book['doi']));

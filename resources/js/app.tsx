@@ -1986,12 +1986,6 @@ function updateCitationMetadata(page: Page, book: Book | null) {
         ? bookPeople.map((person) => person.full_name).filter(Boolean)
         : book.author.split(/\r?\n/).map((author) => author.trim()).filter(Boolean));
     const citationTitle = titleWithSubtitle(book.title, book.subtitle);
-    const pageStarts = (book.outline_nodes ?? [])
-        .filter((node) => node.depth === 1)
-        .flatMap((node) => node.page_start == null ? [] : [node.page_start]);
-    const pageEnds = (book.outline_nodes ?? [])
-        .filter((node) => node.depth === 1)
-        .flatMap((node) => node.page_end == null ? [] : [node.page_end]);
     const publisherIsniValue = publisherSettings.publisher_isni?.trim() ?? '';
     const publisherIsni = publisherIsniValue.replace(/\s+/g, '');
     const canonicalUrl = book.canonical_url?.trim()
@@ -2013,20 +2007,17 @@ function updateCitationMetadata(page: Page, book: Book | null) {
     if (creatorNames.length) metadata.push(['author', creatorNames.join('; ')]);
     const isbn = book.ebook_isbn?.trim() || book.isbn?.trim() || book.print_isbn?.trim();
     if (isbn) metadata.push(['citation_isbn', isbn], ['DC.Identifier', isbn, 'ISBN']);
-    if (book.volume_number) metadata.push(['citation_volume', String(book.volume_number)]);
-    if (book.issue_number) metadata.push(['citation_issue', String(book.issue_number)]);
     if (book.series_name?.trim()) metadata.push(['citation_series_title', book.series_name.trim()]);
-    if (book.series_issn?.trim()) metadata.push(['citation_issn', book.series_issn.trim()]);
-    if (book.edition_number) {
-        metadata.push(['citation_edition_number', String(book.edition_number)]);
-        metadata.push(['citation_edition', String(book.edition_number)]);
+    if (book.series_issn?.trim()) metadata.push(['DC.Identifier', book.series_issn.trim(), 'ISSN']);
+    const editionNumber = book.edition_number ?? book.volume_number;
+    if (editionNumber) {
+        metadata.push(['citation_edition_number', String(editionNumber)]);
+        metadata.push(['citation_edition', String(editionNumber)]);
     }
     if (book.publication_language?.trim()) {
         metadata.push(['citation_language', book.publication_language.trim()]);
         metadata.push(['DC.Language', book.publication_language.trim()]);
     }
-    if (pageStarts.length) metadata.push(['citation_firstpage', String(Math.min(...pageStarts))]);
-    if (pageEnds.length) metadata.push(['citation_lastpage', String(Math.max(...pageEnds))]);
     if (publisherSettings.publisher_ringgold?.trim()) {
         metadata.push(['citation_publisher_ringgold', publisherSettings.publisher_ringgold.trim()]);
     }
@@ -2932,8 +2923,8 @@ function DetailPage({
     const doiUrl = getDoiUrl(book.doi);
     const publicationDate = book.publication_date?.slice(0, 10).replace(/-/g, '/') || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
-    if (book.edition_number != null) publicationMetadata.push({ label: 'Edition', value: book.edition_number });
-    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
+    const editionNumber = book.edition_number ?? book.volume_number;
+    if (editionNumber != null) publicationMetadata.push({ label: 'Edition', value: editionNumber });
     if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
     if (book.doi && doiUrl) {
         publicationMetadata.push({
@@ -2965,7 +2956,7 @@ function DetailPage({
                             <ChevronRight size={12} />
                             <a href={getCategoryPath(categorySlug)} onClick={(e) => handleSpaClick(e, () => onOpenCategory(categorySlug))}>{book.category}</a>
                             <ChevronRight size={12} />
-                            <span>{book.title}</span>
+                            <span>{titleWithSubtitle(book.title, book.subtitle)}</span>
                         </nav>
                         <h1>{book.title}</h1>
                         {book.subtitle && <p className="detail-hero-subtitle" style={book.subtitle_color ? { color: book.subtitle_color } : undefined}>{book.subtitle}</p>}

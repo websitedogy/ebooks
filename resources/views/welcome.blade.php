@@ -141,7 +141,10 @@
         $citationSeriesTitle = $citationBook?->series_name ?? ($initialBook['series_name'] ?? null);
         $citationIssn = $citationBook?->series_issn ?? ($initialBook['series_issn'] ?? null);
         $citationLanguage = $citationBook?->publication_language ?? ($initialBook['publication_language'] ?? null);
-        $citationEdition = $citationBook?->edition_number ?? ($initialBook['edition_number'] ?? null);
+        $citationEdition = $citationBook?->edition_number
+            ?? $citationBook?->volume_number
+            ?? ($initialBook['edition_number'] ?? null)
+            ?? ($initialBook['volume_number'] ?? null);
         $citationPublisherRinggold = trim((string) $publisherSettingsModel->publisher_ringgold);
         $citationPublisherIsni = trim((string) $publisherSettingsModel->publisher_isni);
         $citationPublisherIsniUrl = $citationPublisherIsni !== ''
@@ -239,17 +242,20 @@
         @if ($citationIsbn)
             <meta name="citation_isbn" content="{{ $citationIsbn }}" data-rasa-citation>
         @endif
-        @if(filled($citationVolume))
+        @if($citationItemType === 'Chapter' && filled($citationVolume))
             <meta name="citation_volume" content="{{ $citationVolume }}" data-rasa-citation>
         @endif
-        @if(filled($citationIssue))
+        @if($citationItemType === 'Chapter' && filled($citationIssue))
             <meta name="citation_issue" content="{{ $citationIssue }}" data-rasa-citation>
         @endif
         @if(filled($citationSeriesTitle))
             <meta name="citation_series_title" content="{{ $citationSeriesTitle }}" data-rasa-citation>
         @endif
         @if(filled($citationIssn))
-            <meta name="citation_issn" content="{{ $citationIssn }}" data-rasa-citation>
+            <meta name="DC.Identifier" content="{{ $citationIssn }}" scheme="ISSN" data-rasa-citation>
+            @if($citationItemType === 'Chapter')
+                <meta name="citation_issn" content="{{ $citationIssn }}" data-rasa-citation>
+            @endif
         @endif
         @if(filled($citationEdition))
             <meta name="citation_edition_number" content="{{ $citationEdition }}" data-rasa-citation>
@@ -258,10 +264,10 @@
         @if(filled($citationLanguage))
             <meta name="citation_language" content="{{ $citationLanguage }}" data-rasa-citation>
         @endif
-        @if(filled($citationFirstPage))
+        @if($citationItemType === 'Chapter' && filled($citationFirstPage))
             <meta name="citation_firstpage" content="{{ $citationFirstPage }}" data-rasa-citation>
         @endif
-        @if(filled($citationLastPage))
+        @if($citationItemType === 'Chapter' && filled($citationLastPage))
             <meta name="citation_lastpage" content="{{ $citationLastPage }}" data-rasa-citation>
         @endif
         @if ($citationDoi)

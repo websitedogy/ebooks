@@ -176,7 +176,7 @@
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ url('/books') }}">Browse Ebooks</a>
                 <a href="{{ url('/categories/'.($ssrBook['category_slug'] ?? \Illuminate\Support\Str::slug((string) ($ssrBook['category'] ?? 'books')))) }}">{{ $ssrBook['category'] }}</a>
-                <span>{{ $ssrBook['title'] }}</span>
+                <span>{{ $ssrBook['title'] }}@if (!empty($ssrBook['subtitle'])): {{ $ssrBook['subtitle'] }}@endif</span>
             </nav>
             <h1>{{ $ssrBook['title'] }}</h1>
             @if (!empty($ssrBook['subtitle']))<p class="detail-hero-subtitle" style="color:{{ $ssrBook['subtitle_color'] ?? '#647184' }}">{{ $ssrBook['subtitle'] }}</p>@endif

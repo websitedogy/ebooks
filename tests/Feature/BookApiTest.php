@@ -220,6 +220,7 @@ class BookApiTest extends TestCase
             ->assertSee('"name":"The Shape of Shared Memory: Book subtitle"', false)
             ->assertSee('<h1>The Shape of Shared Memory</h1>', false)
             ->assertSee('<p class="detail-hero-subtitle" style="color:#647184">Book subtitle</p>', false)
+            ->assertSee('<span>The Shape of Shared Memory: Book subtitle</span>', false)
             ->assertDontSee('<p>A study of community memory.</p>', false)
             ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false)
             ->assertSee('<meta name="DC.Title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false)
@@ -230,12 +231,13 @@ class BookApiTest extends TestCase
             ->assertSee('<meta name="citation_publisher" content="Example Academic Press" data-rasa-citation>', false)
             ->assertSee('<meta name="DC.Publisher" content="Example Academic Press" data-rasa-citation>', false)
             ->assertSee('<meta name="DC.Date" content="2024-06-01" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_volume" content="1" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_issue" content="3" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_firstpage" content="55" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_lastpage" content="66" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_issn" content="3139-4248" data-rasa-citation>', false)
+            ->assertDontSee('<meta name="citation_volume"', false)
+            ->assertDontSee('<meta name="citation_issue"', false)
+            ->assertDontSee('<meta name="citation_firstpage"', false)
+            ->assertDontSee('<meta name="citation_lastpage"', false)
+            ->assertDontSee('<meta name="citation_issn"', false)
             ->assertSee('<meta name="citation_series_title" content="Example Research Series" data-rasa-citation>', false)
+            ->assertSee('<meta name="DC.Identifier" content="3139-4248" scheme="ISSN" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_edition_number" content="2" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_edition" content="2" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_language" content="en" data-rasa-citation>', false)
@@ -250,6 +252,12 @@ class BookApiTest extends TestCase
             ->assertSee('<meta name="DC.Identifier" content="10.67511/shared-memory" scheme="DOI" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_pdf_url" content="'.$this->app['url']->to('/downloads/shared-memory.pdf').'" data-rasa-citation>', false);
 
+        $book->update(['edition_number' => null]);
+        $this->get('/books/shape-of-shared-memory')
+            ->assertOk()
+            ->assertSee('<meta name="citation_edition_number" content="1" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_edition" content="1" data-rasa-citation>', false);
+
         $this->get('/books/shape-of-shared-memory/read')
             ->assertOk()
             ->assertSee('<title>Read The Shape of Shared Memory: Book subtitle Online | RASA Ebooks</title>', false)
@@ -261,6 +269,7 @@ class BookApiTest extends TestCase
             ->assertSee('<meta property="og:title" content="Chapter One — The Shape of Shared Memory: Book subtitle | RASA Ebooks">', false)
             ->assertSee('<meta name="citation_title" content="Chapter One" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_publisher" content="Example Academic Press" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_volume" content="1" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_firstpage" content="55" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_lastpage" content="66" data-rasa-citation>', false);
     }
