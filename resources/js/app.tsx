@@ -2717,6 +2717,7 @@ function ReaderInlineAuthors({
     showBiosByDefault = false,
     showEmails = false,
     hideBios = false,
+    afterEmails,
 }: {
     contributors: Contributor[];
     fallback?: string;
@@ -2724,14 +2725,20 @@ function ReaderInlineAuthors({
     showBiosByDefault?: boolean;
     showEmails?: boolean;
     hideBios?: boolean;
+    afterEmails?: React.ReactNode;
 }) {
     const [biosExpanded, setBiosExpanded] = useState(showBiosByDefault);
 
     if (!contributors.length) {
-        if (!fallback) return null;
+        if (!fallback && !afterEmails) return null;
         return (
             <div className="reader-authors-byline">
-                <div className="reader-authors-inline">{renderContributorNames([], fallback, false, onOpenAuthor)}</div>
+                {fallback && (
+                    <div className="reader-authors-inline">
+                        {renderContributorNames([], fallback, false, onOpenAuthor)}
+                    </div>
+                )}
+                {afterEmails}
             </div>
         );
     }
@@ -2816,6 +2823,7 @@ function ReaderInlineAuthors({
                     })}
                 </ul>
             )}
+            {afterEmails}
             {contributorsWithBios.length > 0 && (
                 <div className="reader-author-bios-block">
                     {!showBiosByDefault && (
@@ -3684,6 +3692,10 @@ function ReaderPage({
     const displayDoiUrl = getDoiUrl(displayDoi);
     const displayLicense = metaBook?.license || book.license || 'Open Access';
     const displayPublisherName = metaBook?.publisher_name || book.publisher_name || publisherSettings.publisher_name;
+    const chapterPageRange = content && (content.page_start !== null || content.page_end !== null)
+        ? `${content.page_start ?? '—'}–${content.page_end ?? '—'}`
+        : '';
+    const chapterIsbn = content?.citation_isbn || metaBook?.ebook_isbn || metaBook?.isbn || book.isbn || '';
     const citationStylesList = metaBook?.citation_styles?.length
         ? metaBook.citation_styles
         : (book.citation_styles?.length ? book.citation_styles : publisherSettings.citation_styles);
@@ -4258,6 +4270,59 @@ function ReaderPage({
                                                     fallback={content.citation_author}
                                                     onOpenAuthor={onOpenAuthor}
                                                     showEmails
+                                                    afterEmails={(
+                                                        <section className="reader-chapter-metadata" aria-label="Chapter publication details">
+                                                            <h3>Chapter details</h3>
+                                                            <dl>
+                                                                {content.citation_publication_date && (
+                                                                    <div>
+                                                                        <dt>Date</dt>
+                                                                        <dd>{content.citation_publication_date}</dd>
+                                                                    </div>
+                                                                )}
+                                                                {chapterPageRange && (
+                                                                    <div>
+                                                                        <dt>Pages</dt>
+                                                                        <dd>{chapterPageRange}</dd>
+                                                                    </div>
+                                                                )}
+                                                                {readerEdition != null && (
+                                                                    <div>
+                                                                        <dt>Edition</dt>
+                                                                        <dd>{readerEdition}</dd>
+                                                                    </div>
+                                                                )}
+                                                                {metaBook?.volume_number != null && (
+                                                                    <div>
+                                                                        <dt>Volume</dt>
+                                                                        <dd>{metaBook.volume_number}</dd>
+                                                                    </div>
+                                                                )}
+                                                                {chapterIsbn && (
+                                                                    <div>
+                                                                        <dt>ISBN</dt>
+                                                                        <dd>{chapterIsbn}</dd>
+                                                                    </div>
+                                                                )}
+                                                                {displayDoi && (
+                                                                    <div>
+                                                                        <dt>DOI</dt>
+                                                                        <dd>
+                                                                            {displayDoiUrl
+                                                                                ? <a href={displayDoiUrl} target="_blank" rel="noreferrer">{displayDoi}</a>
+                                                                                : displayDoi}
+                                                                        </dd>
+                                                                    </div>
+                                                                )}
+                                                                {displayLicense && (
+                                                                    <div>
+                                                                        <dt>License</dt>
+                                                                        <dd>{displayLicense}</dd>
+                                                                    </div>
+                                                                )}
+                                                            </dl>
+                                                        </section>
+                                                    )}
                                                 />
                                             )}
                                             <div className="reader-academic-actions">
