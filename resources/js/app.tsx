@@ -3672,6 +3672,7 @@ function ReaderPage({
     }, [reader, nodes]);
 
     const metaBook = reader?.book;
+    const readerEdition = metaBook?.edition_number ?? metaBook?.volume_number;
     const displayBookTitle = metaBook?.title || book.title;
     const displayBookSubtitle = metaBook?.subtitle ?? book.subtitle;
     const displayBookSubtitleColor = metaBook?.subtitle_color ?? book.subtitle_color;
@@ -4170,10 +4171,10 @@ function ReaderPage({
                                         <dd style={{ margin: 0 }}>{content.page_start ?? '—'}–{content.page_end ?? '—'}</dd>
                                     </div>
                                 )}
-                                {metaBook?.volume_number && (
+                                {readerEdition != null && (
                                     <div className="reader-meta-row">
-                                        <dt><strong>Volume:</strong></dt>
-                                        <dd style={{ margin: 0 }}>{metaBook.volume_number}</dd>
+                                        <dt><strong>Edition:</strong></dt>
+                                        <dd style={{ margin: 0 }}>{readerEdition}</dd>
                                     </div>
                                 )}
                                 {displayIsbn && (

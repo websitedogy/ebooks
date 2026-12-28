@@ -42,7 +42,8 @@
 
         if ($citationNode !== null) {
             $citationChapter = $citationNode->chapterRoot();
-            $citationTitle = $formatCitationTitle($citationNode->title, $citationChapter->subtitle);
+            $citationSubtitle = $citationChapter->subtitle;
+            $citationTitle = $formatCitationTitle($citationNode->title, $citationSubtitle);
             $citationAuthors = $citationBook?->book_type === 'edited'
                 ? $citationChapter->authors()->pluck('full_name')->all()
                 : ($citationBook?->contributorNames() ?? []);
@@ -73,7 +74,8 @@
             $citationLastPage = $citationNode->page_end ?? $citationChapter->page_end;
         } elseif ($citationBook !== null) {
             $citationBook->loadMissing('contributors');
-            $citationTitle = $formatCitationTitle($citationBook->title, $citationBook->subtitle);
+            $citationSubtitle = $citationBook->subtitle;
+            $citationTitle = $formatCitationTitle($citationBook->title, $citationSubtitle);
             $citationAuthors = $citationBook->contributorNames();
             $citationDate = $citationBook->publication_date?->toDateString() ?: $citationBook->published_year;
             $citationIsbn = $citationBook->ebook_isbn ?: ($citationBook->isbn ?: $citationBook->print_isbn);
@@ -84,9 +86,10 @@
                 $citationPdfUrl = route('books.download', ['slug' => $citationBook->slug, 'format' => 'pdf'], false);
             }
         } elseif ($hasInitialNode) {
+            $citationSubtitle = $initialNode['subtitle'] ?? '';
             $citationTitle = $formatCitationTitle(
                 $initialNode['title'] ?? ($initialBook['title'] ?? ''),
-                $initialNode['subtitle'] ?? '',
+                $citationSubtitle,
             );
             $citationAuthors = preg_split('/[\r\n]+/', (string) ($initialNode['citation_author'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $citationDate = $initialNode['citation_publication_date'] ?? ($initialBook['published_year'] ?? '');
@@ -98,7 +101,8 @@
             $citationFirstPage = $initialNode['page_start'] ?? null;
             $citationLastPage = $initialNode['page_end'] ?? null;
         } elseif (is_array($initialBook)) {
-            $citationTitle = $formatCitationTitle($initialBook['title'] ?? '', $initialBook['subtitle'] ?? '');
+            $citationSubtitle = $initialBook['subtitle'] ?? '';
+            $citationTitle = $formatCitationTitle($initialBook['title'] ?? '', $citationSubtitle);
             $roleKey = ($initialBook['book_type'] ?? 'authored') === 'edited' ? 'volume_editors' : 'book_authors';
             $roleNames = collect($initialBook[$roleKey] ?? [])->pluck('full_name')->filter()->all();
             $citationAuthors = $roleNames !== []
@@ -125,6 +129,7 @@
             $citationLastPage = $pageEnds->isNotEmpty() ? $pageEnds->max() : null;
         } else {
             $citationTitle = null;
+            $citationSubtitle = null;
             $citationAuthors = [];
             $citationDate = null;
             $citationIsbn = null;
@@ -213,6 +218,9 @@
     @if ($citationActive)
         <meta name="citation_title" content="{{ $citationTitle }}" data-rasa-citation>
         <meta name="DC.Title" content="{{ $citationTitle }}" data-rasa-citation>
+        @if(filled($citationSubtitle))
+            <meta name="citation_subtitle" content="{{ $citationSubtitle }}" data-rasa-citation>
+        @endif
         <meta name="DC.Type" content="{{ $citationItemType }}" data-rasa-citation>
         @if(filled($citationPublisher))
             <meta name="DC.Publisher" content="{{ $citationPublisher }}" data-rasa-citation>

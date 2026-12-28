@@ -224,6 +224,7 @@ class BookApiTest extends TestCase
             ->assertDontSee('<p>A study of community memory.</p>', false)
             ->assertSee('<meta name="citation_title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false)
             ->assertSee('<meta name="DC.Title" content="The Shape of Shared Memory: Book subtitle" data-rasa-citation>', false)
+            ->assertSee('<meta name="citation_subtitle" content="Book subtitle" data-rasa-citation>', false)
             ->assertSee('<meta name="DC.Type" content="Book" data-rasa-citation>', false)
             ->assertSee('<meta name="citation_author" content="Mara Ellison" data-rasa-citation>', false)
             ->assertSee('<meta name="DC.Creator" content="Mara Ellison" data-rasa-citation>', false)
