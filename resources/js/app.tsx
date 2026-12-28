@@ -3600,6 +3600,7 @@ function ReaderPage({
     const [activeHeadingId, setActiveHeadingId] = useState<string>('');
     const stageRef = useRef<HTMLDivElement | null>(null);
     const nodes = reader ? flattenReaderNodes(reader.nodes) : [];
+    const bookLastPage = nodes.reduce((lastPage, node) => Math.max(lastPage, node.page_end ?? 0), 0);
     const currentIndex = nodes.findIndex((node) => node.id === currentNodeId);
     const selectedNode = nodes.find((node) => node.id === currentNodeId);
     const activeChapterId = selectedNode
@@ -4166,10 +4167,10 @@ function ReaderPage({
                                     <dt><strong>Date:</strong></dt>
                                     <dd style={{ margin: 0 }}>{displayPubDate}</dd>
                                 </div>
-                                {(content?.page_start || content?.page_end) && (
+                                {bookLastPage > 0 && (
                                     <div className="reader-meta-row">
                                         <dt><strong>Pages:</strong></dt>
-                                        <dd style={{ margin: 0 }}>{content.page_start ?? '—'}–{content.page_end ?? '—'}</dd>
+                                        <dd style={{ margin: 0 }}>1–{bookLastPage}</dd>
                                     </div>
                                 )}
                                 {readerEdition != null && (
