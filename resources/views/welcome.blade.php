@@ -147,9 +147,7 @@
         $citationIssn = $citationBook?->series_issn ?? ($initialBook['series_issn'] ?? null);
         $citationLanguage = $citationBook?->publication_language ?? ($initialBook['publication_language'] ?? null);
         $citationEdition = $citationBook?->edition_number
-            ?? $citationBook?->volume_number
-            ?? ($initialBook['edition_number'] ?? null)
-            ?? ($initialBook['volume_number'] ?? null);
+            ?? ($initialBook['edition_number'] ?? null);
         $citationPublisherRinggold = trim((string) $publisherSettingsModel->publisher_ringgold);
         $citationPublisherIsni = trim((string) $publisherSettingsModel->publisher_isni);
         $citationPublisherIsniUrl = $citationPublisherIsni !== ''

@@ -794,7 +794,7 @@ class SeoService
         if (! empty($book['category'])) {
             $schema['genre'] = $book['category'];
         }
-        $editionNumber = $book['edition_number'] ?? $book['volume_number'] ?? null;
+        $editionNumber = $book['edition_number'] ?? null;
         if (! empty($editionNumber)) {
             $schema['bookEdition'] = (string) $editionNumber;
         }

@@ -2009,7 +2009,7 @@ function updateCitationMetadata(page: Page, book: Book | null) {
     if (isbn) metadata.push(['citation_isbn', isbn], ['DC.Identifier', isbn, 'ISBN']);
     if (book.series_name?.trim()) metadata.push(['citation_series_title', book.series_name.trim()]);
     if (book.series_issn?.trim()) metadata.push(['DC.Identifier', book.series_issn.trim(), 'ISSN']);
-    const editionNumber = book.edition_number ?? book.volume_number;
+    const editionNumber = book.edition_number;
     if (editionNumber) {
         metadata.push(['citation_edition_number', String(editionNumber)]);
         metadata.push(['citation_edition', String(editionNumber)]);
@@ -2923,8 +2923,9 @@ function DetailPage({
     const doiUrl = getDoiUrl(book.doi);
     const publicationDate = book.publication_date?.slice(0, 10).replace(/-/g, '/') || book.published_year;
     const publicationMetadata: Array<{ label: string; value: React.ReactNode }> = [];
-    const editionNumber = book.edition_number ?? book.volume_number;
+    const editionNumber = book.edition_number;
     if (editionNumber != null) publicationMetadata.push({ label: 'Edition', value: editionNumber });
+    if (book.volume_number != null) publicationMetadata.push({ label: 'Volume', value: book.volume_number });
     if (book.ebook_isbn) publicationMetadata.push({ label: 'eISBN', value: book.ebook_isbn });
     if (book.doi && doiUrl) {
         publicationMetadata.push({
@@ -3672,7 +3673,7 @@ function ReaderPage({
     }, [reader, nodes]);
 
     const metaBook = reader?.book;
-    const readerEdition = metaBook?.edition_number ?? metaBook?.volume_number;
+    const readerEdition = metaBook?.edition_number;
     const displayBookTitle = metaBook?.title || book.title;
     const displayBookSubtitle = metaBook?.subtitle ?? book.subtitle;
     const displayBookSubtitleColor = metaBook?.subtitle_color ?? book.subtitle_color;
@@ -4175,6 +4176,12 @@ function ReaderPage({
                                     <div className="reader-meta-row">
                                         <dt><strong>Edition:</strong></dt>
                                         <dd style={{ margin: 0 }}>{readerEdition}</dd>
+                                    </div>
+                                )}
+                                {metaBook?.volume_number != null && (
+                                    <div className="reader-meta-row">
+                                        <dt><strong>Volume:</strong></dt>
+                                        <dd style={{ margin: 0 }}>{metaBook.volume_number}</dd>
                                     </div>
                                 )}
                                 {displayIsbn && (

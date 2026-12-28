@@ -200,6 +200,17 @@ class BookApiTest extends TestCase
             'doi' => '10.67511/shared-memory',
             'pdf_url' => '/downloads/shared-memory.pdf',
         ]);
+        Book::create([
+            'title' => 'The Shape of Shared Memory, Volume Two',
+            'slug' => 'shape-of-shared-memory-volume-two',
+            'author' => 'Mara Ellison',
+            'published_year' => 2024,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => '',
+            'volume_number' => 2,
+            'series_name' => 'Example Research Series',
+        ]);
         BookNode::create([
             'book_id' => $book->id,
             'title' => 'Chapter One',
@@ -218,6 +229,7 @@ class BookApiTest extends TestCase
             ->assertSee('<meta property="og:title" content="The Shape of Shared Memory: Book subtitle | RASA Ebooks">', false)
             ->assertSee('<meta name="twitter:title" content="The Shape of Shared Memory: Book subtitle | RASA Ebooks">', false)
             ->assertSee('"name":"The Shape of Shared Memory: Book subtitle"', false)
+            ->assertSee('"bookEdition":"2"', false)
             ->assertSee('<h1>The Shape of Shared Memory</h1>', false)
             ->assertSee('<p class="detail-hero-subtitle" style="color:#647184">Book subtitle</p>', false)
             ->assertSee('<span>The Shape of Shared Memory: Book subtitle</span>', false)
@@ -256,8 +268,9 @@ class BookApiTest extends TestCase
         $book->update(['edition_number' => null]);
         $this->get('/books/shape-of-shared-memory')
             ->assertOk()
-            ->assertSee('<meta name="citation_edition_number" content="1" data-rasa-citation>', false)
-            ->assertSee('<meta name="citation_edition" content="1" data-rasa-citation>', false);
+            ->assertDontSee('<meta name="citation_edition_number"', false)
+            ->assertDontSee('<meta name="citation_edition"', false)
+            ->assertDontSee('"bookEdition":"1"', false);
 
         $this->get('/books/shape-of-shared-memory/read')
             ->assertOk()
@@ -322,5 +335,53 @@ class BookApiTest extends TestCase
         $this->getJson('/api/books/colorful-subtitle/reader')
             ->assertOk()
             ->assertJsonPath('data.book.subtitle_color', '#A855F7');
+    }
+
+    public function test_book_edition_and_multi_volume_numbers_are_distinguished(): void
+    {
+        $baseAttributes = [
+            'author' => 'A. Researcher',
+            'published_year' => 2026,
+            'category' => 'History',
+            'content_type' => 'Book',
+            'description' => '',
+            'publication_status' => 'published',
+        ];
+        Book::create($baseAttributes + [
+            'title' => 'Standalone Book',
+            'slug' => 'standalone-book',
+            'volume_number' => 1,
+            'series_name' => '1',
+        ]);
+        Book::create($baseAttributes + [
+            'title' => 'Collected Work, Volume One',
+            'slug' => 'collected-work-volume-one',
+            'volume_number' => 1,
+            'series_name' => 'Collected Work',
+        ]);
+        Book::create($baseAttributes + [
+            'title' => 'Collected Work, Volume Two',
+            'slug' => 'collected-work-volume-two',
+            'volume_number' => 2,
+            'series_name' => 'Collected Work',
+        ]);
+
+        $this->getJson('/api/books/standalone-book')
+            ->assertOk()
+            ->assertJsonPath('data.edition_number', 1)
+            ->assertJsonPath('data.volume_number', null);
+        $this->getJson('/api/books/standalone-book/reader')
+            ->assertOk()
+            ->assertJsonPath('data.book.edition_number', 1)
+            ->assertJsonPath('data.book.volume_number', null);
+
+        $this->getJson('/api/books/collected-work-volume-one')
+            ->assertOk()
+            ->assertJsonPath('data.edition_number', null)
+            ->assertJsonPath('data.volume_number', 1);
+        $this->getJson('/api/books/collected-work-volume-one/reader')
+            ->assertOk()
+            ->assertJsonPath('data.book.edition_number', null)
+            ->assertJsonPath('data.book.volume_number', 1);
     }
 }

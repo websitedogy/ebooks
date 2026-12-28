@@ -145,6 +145,9 @@ class FrontendPayloadService
                 return null;
             }
 
+            $publicationNumbers = $this->publicationNumbers($book);
+            $book->setAttribute('edition_number', $publicationNumbers['edition_number']);
+            $book->setAttribute('volume_number', $publicationNumbers['volume_number']);
             $payload = $this->serializeBook($book, $this->publisherSettings());
             $readerPayload = $this->readerPublicData($slug);
             $payload['outline_nodes'] = $readerPayload['nodes'] ?? [];
@@ -499,6 +502,7 @@ class FrontendPayloadService
 
             $settings = $this->publisherSettings();
             $publisherMetadata = $book->publishingMetadata($settings);
+            $publicationNumbers = $this->publicationNumbers($book);
 
             $allNodes = $book->nodes()
                 ->orderBy('sort_order')
@@ -594,8 +598,8 @@ class FrontendPayloadService
                     'isbn' => $book->isbn,
                     'ebook_isbn' => $book->ebook_isbn,
                     'print_isbn' => $book->print_isbn,
-                    'edition_number' => $book->edition_number,
-                    'volume_number' => $book->volume_number,
+                    'edition_number' => $publicationNumbers['edition_number'],
+                    'volume_number' => $publicationNumbers['volume_number'],
                     'issue_number' => $book->issue_number,
                     'series_name' => $book->series_name,
                     'series_issn' => $book->series_issn,
@@ -838,6 +842,27 @@ class FrontendPayloadService
     private function firstLeafOrRootId(array $nodesTree): ?int
     {
         return isset($nodesTree[0]['id']) ? (int) $nodesTree[0]['id'] : null;
+    }
+
+    /**
+     * @return array{edition_number: int|null, volume_number: int|null}
+     */
+    private function publicationNumbers(Book $book): array
+    {
+        $seriesName = trim((string) $book->series_name);
+        $isMultiVolumeWork = $book->volume_number !== null
+            && $seriesName !== ''
+            && Book::query()
+                ->where('series_name', $seriesName)
+                ->whereNotNull('volume_number')
+                ->where('volume_number', '<>', $book->volume_number)
+                ->where('id', '<>', $book->id)
+                ->exists();
+
+        return [
+            'edition_number' => $book->edition_number ?? ($isMultiVolumeWork ? null : 1),
+            'volume_number' => $isMultiVolumeWork ? $book->volume_number : null,
+        ];
     }
 
     /**
